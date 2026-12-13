@@ -6,7 +6,7 @@
   const CJK = /[一-鿿]/;
   const STOP = new Set('之的於及與或為而其者以並且在對係因由將被於此該等所有無不得應已經向'.split(''));
   // 句子正規化：當事人代號（甲乙丙、A公司）換成同一個符號，避免「甲」「乙」左右相似度
-  const norm = s => String(s || '').replace(/[甲乙丙丁戊己庚辛壬癸][男女]?/g, '人').replace(/[A-Z](?:公司|銀行|市|縣)?/g, '人').replace(/\d+/g, '#');
+  const norm = s => String(s || '').replace(/(?<![自知利異])[甲乙丙丁戊己庚辛壬癸][男女]?/g, '人').replace(/[A-Z](?:公司|銀行|市|縣)?/g, '人').replace(/\d+/g, '#');
   function grams(s) {
     const t = norm(s), out = new Map();
     for (let i = 0; i < t.length - 1; i++) {
@@ -65,7 +65,7 @@
   };
   // 當事人、時間、金額（純規則，不猜）
   Engine.prototype.facts = function (s) {
-    const P = [...new Set((s.match(/[甲乙丙丁戊己庚辛壬癸](?![方說案])|[A-Z](?:公司|銀行)?(?![a-z])/g) || []))];
+    const P = [...new Set((s.match(/(?<![自知利異])[甲乙丙丁戊己庚辛壬癸](?![方說案])|[A-Z](?:公司|銀行)?(?![a-z])/g) || []))];
     const T = s.match(/(?:民國)?\d{2,4}年(?:\d{1,2}月)?(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|(?:翌|當|同|隔)日|(?:\d+|[一二三四五六七八九十]+)(?:日|天|個月|年)(?:後|內|前)/g) || [];
     const M = s.match(/(?:新臺幣|新台幣)?\s*\d[\d,]*(?:\.\d+)?\s*(?:萬|億|千)?\s*元|\d+(?:\.\d+)?\s*%|百分之[一二三四五六七八九十\d]+/g) || [];
     return { P, T: [...new Set(T)], M: [...new Set(M)] };

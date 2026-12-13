@@ -124,6 +124,8 @@ body.quiz .tabbar{display:none}
 .zn small{display:block;margin-top:4px;color:var(--lab2);font-size:12px}
 .zn .why{color:var(--lab2);font-size:12.5px}
 .zn.c1{background:color-mix(in srgb,var(--warn) 9%,transparent);border-color:var(--warn)}
+.semst{margin:0 16px 10px;font-size:13px;color:var(--lab2)}
+.lw{margin-top:8px;border-radius:10px;background:var(--fill);padding:8px 12px;font-size:13.5px}.lw summary{cursor:pointer;font-weight:700;color:var(--acc);line-height:1.5}.lwi{margin-top:8px;padding-top:8px;border-top:.5px solid var(--sep);line-height:1.65}.lwi b{font-size:13.5px}.lwi .sc{float:right;font-size:12px;color:var(--lab2)}.lwi div{font-family:ui-serif,Georgia,"PingFang TC",serif;font-size:14px;white-space:pre-wrap;margin-top:2px}
 .ask{margin-top:8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px;font-weight:600;color:var(--acc)}
 .fx{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}.fx span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--lab2)}
 .arch{white-space:pre-wrap;font-size:15px;line-height:1.75}
@@ -372,7 +374,7 @@ AFTER.mmunit=async({s,num})=>{const M=await mm();const u=M.units.find(x=>x.s===s
 let SH,ENG;async function sh(){if(SH===undefined){try{SH=await getJSON('data/sh.json')}catch(e){try{SH=await decMM('sh.enc')}catch(e2){SH=false}}}return SH}
 async function eng(){if(!ENG){const L=await sh();if(!L)return null;if(!window.ShentiEngine)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='shenti.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});ENG=new ShentiEngine(L)}return ENG}
 const SHS=['刑法','刑事訴訟法','行政法','公司法','保險法','證券交易法'];
-function hl(t){let h=esc(t);h=h.replace(/((?:民國)?\d{2,4}年(?:\d{1,2}月)?(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|(?:翌|當|同|隔)日)/g,'<span class="tm">$1</span>').replace(/((?:新臺幣|新台幣)?\s*\d[\d,]*(?:\.\d+)?\s*(?:萬|億|千)?\s*元|\d+(?:\.\d+)?\s*%)/g,'<span class="am">$1</span>').replace(/([甲乙丙丁戊己庚])(?![方說案])/g,'<b class="ppl">$1</b>');return h}
+function hl(t){let h=esc(t);h=h.replace(/((?:民國)?\d{2,4}年(?:\d{1,2}月)?(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|(?:翌|當|同|隔)日)/g,'<span class="tm">$1</span>').replace(/((?:新臺幣|新台幣)?\s*\d[\d,]*(?:\.\d+)?\s*(?:萬|億|千)?\s*元|\d+(?:\.\d+)?\s*%)/g,'<span class="am">$1</span>').replace(/(?<![自知利異])([甲乙丙丁戊己庚])(?![方說案])/g,'<b class="ppl">$1</b>');return h}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[【】→§]/g,' '));u.lang='zh-TW';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
 VIEWS.shenti=async()=>{const L=await sh();
   if(!L)return frame('審題',`<div class="empty" style="padding-top:40px">審題庫是加密的（題目與解析有版權）。<br>用你的專屬連結打開一次就會解鎖。</div>`,{big:true});
@@ -412,11 +414,22 @@ VIEWS.shnew=async({text,subj})=>{const E=await eng();const sents=E.split(text);l
     const fx=[...f.P.map(x=>'👤 '+x),...f.T.map(x=>'⏱ '+x),...f.M.map(x=>'💰 '+x)];
     return `<div class="sn"><button class="spk" data-say2="${j}">🔊</button><div class="st"><span class="no">${j+1}</span>${hl(t)}</div>${fx.length?`<div class="fx">${fx.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
      ${ask?`<div class="ask">❓ 這句是「問什麼」：先把題目要你回答的對象、身分、責任種類圈出來，答案要逐一回應。</div>`:''}
+     <div class="sem" data-sem="${j}" data-ask="${ask?1:0}" data-kw="${m.length}"></div>
      ${m.map(x=>`<div class="zn ${x.conf>=2?'':'c1'}">${esc(x.it.z)}<small>${x.conf>=2?'很像':'有點像'}：${esc(x.q.s)}・${esc(x.q.src)}「${esc(x.q.t)}」第 ${x.it.j+1} 句${x.hits.length?`　<span class="why">因為都有「${esc([...new Set(x.hits)].join('、'))}」</span>`:''}</small></div>`).join('')}</div>`}).join('');
   return frame('審題結果',`<div class="sub" style="padding-top:4px">${sents.length} 句，其中 ${hit} 句在你的審題庫裡找到相似的爭點。<br>紫色＝很像，橘色＝有點像，請自己判斷是否適用；沒有標的句子代表題庫裡還沒有類似的拆解，<b>不代表沒有爭點</b>。</div>
-   <div class="card">${rows}</div><div class="src">比對只用你的審題庫原文，不由 AI 生成法律意見。</div>`)};
-AFTER.shnew=({text})=>{$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
+   <div class="semst" id="semst">正在載入語意模型（第一次約 24MB，之後存在手機）…</div>
+   <div class="card">${rows}</div><div class="src">比對只用你的審題庫原文與全國法規資料庫條文原文，不由 AI 生成法律意見。<br>「相關條文」是語意比對：用你的 1,485 句審題庫實測，列出的前 5 條裡含正確條文的比例約 33%（刑法、刑訴、公司法、保險法、證交法 871 句），是幫你找方向，不是答案。</div>`)};
+AFTER.shnew=async({text,subj})=>{runSem(text,subj);$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
 
+async function runSem(text,subj){const st=$('#semst');try{
+  if(!window.SEM)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='sem.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+  await SEM.init(p=>{if(st)st.textContent=`下載語意模型 ${p}%（只有第一次）`});const E=await eng();const sents=E.split(text);
+  if(st)st.textContent='比對中…';const V=await SEM.embed(sents);let nl=0;
+  for(let j=0;j<sents.length;j++){const box=$(`[data-sem="${j}"]`);if(!box)return;if(box.dataset.ask==='1')continue;
+    const ls=SEM.laws(V[j],subj,5);
+    const items=await Promise.all(ls.map(async x=>{const j2=await law(x.law);return {...x,name:j2.name,t:j2.arts[x.art]||''}}));nl++;
+    box.innerHTML=`<details class="lw"><summary>📘 可能相關條文：${items.slice(0,3).map(x=>`${esc(x.name.replace('中華民國',''))} §${esc(x.art)}`).join('、')}…</summary>${items.map(x=>`<div class="lwi"><b>${esc(x.name)} 第 ${esc(x.art)} 條</b><span class="sc">相似 ${Math.round(x.score*100)}%</span><div>${esc(x.t)}</div></div>`).join('')}</details>`}
+  if(st)st.textContent=`已用語意模型比對 ${nl} 句：每句附可能相關條文（點開看原文）`}catch(e){if(st)st.textContent='語意模型載入失敗（'+e.message+'），先只顯示關鍵字比對結果'}}
 /* ── 錯題本 ── */
 VIEWS.wrong=async()=>{const Q=await qs();const R=LS.get('rec',{});const ws=Object.entries(R).filter(([k,r])=>r.w>0&&Q[k]).sort((a,b)=>(b[1].lw||0)-(a[1].lw||0));
   return frame('錯題本',`<div class="sub">答錯過的題目。答對三次以上會變成「穩固」。</div>${ws.length?`<button class="cta" id="doW">把還不穩固的錯題刷一輪</button><div class="card">${ws.slice(0,200).map(([k,r])=>{const q=Q[k];return `<button class="row" data-q="${esc(k)}"><span class="t"><b style="font-weight:500;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(q.st)}</b><small>${q.y} 年・${esc(q.sec)}・錯 ${r.w} 次</small></span><span class="pill ${r.b>=3?'ok':'bad'}">${r.b>=3?'穩固':'未穩'}</span></button>`}).join('')}</div>`:'<div class="empty">還沒有錯題。去「知識地圖」挑一塊開始刷。</div>'}`,{big:true})};
