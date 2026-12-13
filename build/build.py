@@ -39,7 +39,7 @@ hits={}
 for q in Q:
     for l,no in QA.get(qkey(q),[]):
         hits.setdefault(ALIAS.get(l,l),{}).setdefault(no,[]).append(qkey(q))
-subjects=[];os.makedirs(os.path.join(ROOT,'site','data'),exist_ok=True)
+subjects=[];os.makedirs(os.path.join(ROOT,'docs','data'),exist_ok=True)
 for sname,laws in SUBJ:
     entry={'s':sname,'laws':[]}
     for ln in laws:
@@ -52,13 +52,13 @@ for sname,laws in SUBJ:
             for x in n['c']: ks|=cnt(x)
             n['n']=len(ks); n['k']=len(n['a'])+sum(x['k'] for x in n['c']); return ks
         total=len(cnt(tree))
-        json.dump({'id':lid,'name':ln,'url':L['LawURL'],'mod':L['LawModifiedDate'],'tree':tree,'arts':arts,'hits':h},open(os.path.join(ROOT,'site','data',f'law_{lid}.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+        json.dump({'id':lid,'name':ln,'url':L['LawURL'],'mod':L['LawModifiedDate'],'tree':tree,'arts':arts,'hits':h},open(os.path.join(ROOT,'docs','data',f'law_{lid}.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
         entry['laws'].append({'id':lid,'name':ln,'n':total,'k':tree['k'],'mod':L['LawModifiedDate']})
     subjects.append(entry)
 qs={}
 for q in Q:
     k=qkey(q); qs[k]={'y':q['year'],'sec':q['section'],'sub':q['subject'],'no':q['num'],'st':q['stem'],'o':[re.sub(r'^[\ue000-\uf8ff\s]+','',x) for x in q['options']],'a':q['ansIndex'],
         'law':[[ALIAS.get(l,l),no] for l,no in QA.get(k,[])],'ref':QR.get(k,[]),'note':N.get(k),'dg':D.get(k)}
-json.dump(qs,open(os.path.join(ROOT,'site','data','qs.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-json.dump({'subjects':subjects,'upd':json.load(open(os.path.join(ROOT,'build','ChLaw.json'),encoding='utf-8-sig'))['UpdateDate'],'nq':len(Q)},open(os.path.join(ROOT,'site','data','subjects.json'),'w',encoding='utf-8'),ensure_ascii=False)
+json.dump(qs,open(os.path.join(ROOT,'docs','data','qs.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+json.dump({'subjects':subjects,'upd':json.load(open(os.path.join(ROOT,'build','ChLaw.json'),encoding='utf-8-sig'))['UpdateDate'],'nq':len(Q)},open(os.path.join(ROOT,'docs','data','subjects.json'),'w',encoding='utf-8'),ensure_ascii=False)
 for e in subjects: print(e['s'],[(l['name'],l['n'],l['k']) for l in e['laws']])
