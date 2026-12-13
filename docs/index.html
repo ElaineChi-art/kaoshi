@@ -101,6 +101,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tabbar button{flex:1;padding:7px 0 6px;font-size:11px;color:var(--lab2);display:flex;flex-direction:column;align-items:center;gap:2px}
 .tabbar button.on{color:var(--acc)}.tabbar svg{width:25px;height:25px}
 body.quiz .tabbar{display:none}
+.opt .ox{display:none;margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--lab2)}
+.opt.right .ox,.opt.wrong .ox,.opt.dim .ox{display:block}
+.opt.right .ox{color:var(--ok)}
+.trap{color:var(--bad);font-weight:800;background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:3px;padding:0 1px}
+.ppl{font-weight:800;color:var(--acc)}
+.hintbar{display:flex;gap:8px;margin:0 16px 10px;flex-wrap:wrap}
+.hintbar button{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--fill);color:var(--lab2)}
+.hintbar button.on{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
+.kpt{margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:14px;line-height:1.6}
+/* 申論審題 */
+.ta{display:block;width:calc(100% - 32px);margin:0 16px 10px;min-height:150px;border-radius:14px;border:0;background:var(--card);color:var(--lab);font:16px/1.6 inherit;padding:12px 14px;resize:vertical;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 16px 10px}
+.chips button{font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--fill);color:var(--lab2)}
+.chips button.on{background:var(--acc);color:#fff}
+.sn{padding:12px 16px;border-top:.5px solid var(--sep)}.sn:first-child{border-top:0}
+.sn .st{font-size:16.5px;line-height:1.7}
+.sn .st b.ppl{color:var(--acc)}.sn .st .tm{color:#c2410c;font-weight:700}.sn .st .am{color:#15803d;font-weight:700}
+.sn .no{font-size:12px;color:var(--lab3);font-weight:800;margin-right:4px}
+.zn{margin-top:8px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,#5e35b1 9%,transparent);border-left:3px solid #7e57c2;font-size:14.5px;line-height:1.65}
+.zn.hid{background:var(--fill);border-color:var(--lab3);color:var(--lab3);cursor:pointer;text-align:center;font-weight:700}
+.zn small{display:block;margin-top:4px;color:var(--lab2);font-size:12px}
+.zn .why{color:var(--lab2);font-size:12.5px}
+.zn.c1{background:color-mix(in srgb,var(--warn) 9%,transparent);border-color:var(--warn)}
+.ask{margin-top:8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px;font-weight:600;color:var(--acc)}
+.fx{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}.fx span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--lab2)}
+.arch{white-space:pre-wrap;font-size:15px;line-height:1.75}
+.spk{float:right;font-size:15px;opacity:.6;padding:0 0 4px 8px}
 /* 心智圖筆記 */
 .mm{padding:6px 14px 14px}
 .mm h3.m2{margin:16px 0 6px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#b03060 12%,transparent);color:#b03060;font-size:16.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -136,6 +163,7 @@ body.quiz .tabbar{display:none}
 <nav class="tabbar"><div class="in">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>今天</button>
   <button data-tab="map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 3h7v4h-7zm0-3h7v2h-7z"/></svg>知識地圖</button>
+  <button data-tab="shenti"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h10v2H4zm13.5-1.5 2 2 3-3 1 1-4 4-3-3z"/></svg>審題</button>
   <button data-tab="wrong"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h9l5 5v13H6zm8 1.5V9h4.5zM9 13h8v1.6H9zm0 3.3h8v1.6H9z"/></svg>錯題本</button>
   <button data-tab="find"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>查條文</button>
 </div></nav>
@@ -243,15 +271,23 @@ AFTER.node=async({id,path,tab,hl})=>{
 
 /* ── 刷題：先出還沒穩固的、錯過的；每題作答後立刻看詳解＋法條＋關係圖 ── */
 function order(keys){const now=Date.now();return keys.map(k=>{const r=rec(k);return [k,!r?1:r.b<3?0:r.d<=now?2:3,r?r.b:0,Math.random()]}).sort((a,b)=>a[1]-b[1]||a[2]-b[2]||a[3]-b[3]).map(x=>x[0])}
+
+/* 審題標記：題幹與選項裡最容易看漏的字（問法、否定、限定詞）標紅；當事人標藍 */
+const TRAP=/(何者(?:正確|錯誤|有誤|不正確|為非|為是)?|錯誤|不正確|有誤|不得|不能|不應|無須|毋庸|不必|不以|不受|並非|非屬|除外|例外|僅|唯一|均應|均得|皆|一律|必須|始得|即可|當然|無效|得撤銷|效力未定|不生效力|全部|任何)/g;
+function mark(t,on){let h=esc(t);if(!on)return h;return h.replace(TRAP,'<span class="trap">$1</span>').replace(/([甲乙丙丁戊])(?![方說案])/g,'<span class="ppl">$1</span>')}
 let QZ=null;
 VIEWS.quiz=async({title,keys})=>{const Q=await qs();if(!QZ||QZ.src!==keys){QZ={src:keys,list:order(keys).filter(k=>Q[k]),i:0,ok:0,done:0,ans:null}}
   if(QZ.i>=QZ.list.length)return frame(title,`<div class="empty" style="padding-top:60px"><div style="font-size:44px">🎯</div><b style="font-size:20px;color:var(--lab)">這一輪做完了</b><br>答對 ${QZ.ok}／${QZ.done} 題。答錯的會在明天回到「今天該複習」。</div><button class="cta" id="again">再刷一輪（先出不熟的）</button><button class="cta ghost" id="bk2">回去</button>`);
   const k=QZ.list[QZ.i],q=Q[k];
   return frame(title,`<div class="qhead"><span>${q.y} 年・${esc(q.sec)}・第 ${q.no} 題</span><span>${QZ.i+1}／${QZ.list.length}</span></div><div class="prog"><i style="width:${(QZ.i)/QZ.list.length*100}%"></i></div>
-   <div class="card pad"><div class="stem">${esc(q.st)}</div></div>
-   ${q.o.map((o,j)=>`<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span>${esc(o)}</span></button>`).join('')}<div id="exp"></div>`)};
+   <div class="hintbar"><button id="hMark" class="${LS.get('mark',true)?'on':''}">審題標記</button>${q.note&&q.note.concept?`<button id="hKpt">提示考點</button>`:''}</div>
+   <div id="kpt"></div>
+   <div class="card pad"><div class="stem">${mark(q.st,LS.get('mark',true))}</div></div>
+   ${q.o.map((o,j)=>`<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span><span>${mark(o,LS.get('mark',true))}</span>${q.ox&&q.ox[j]?`<span class="ox">${esc(q.ox[j])}</span>`:''}</span></button>`).join('')}<div id="exp"></div>`)};
 AFTER.quiz=({title,keys})=>{const a=$('#again');if(a){a.onclick=()=>{QZ=null;render()};$('#bk2').onclick=back;return}
   const Q=QS;const k=QZ.list[QZ.i],q=Q[k];
+  const hm=$('#hMark');if(hm)hm.onclick=()=>{LS.set('mark',!LS.get('mark',true));render()};
+  const hk=$('#hKpt');if(hk)hk.onclick=()=>{const L=q.law.slice(0,3).map(([l,n])=>sn(l)+' §'+n).join('、');$('#kpt').innerHTML=`<div class="kpt">🎯 考點：<b>${esc(q.note.concept)}</b>${L?'<br>相關條文：'+esc(L):''}</div>`;hk.remove()};
   $$('.opt').forEach(b=>b.onclick=async()=>{if(QZ.ans!=null)return;const j=+b.dataset.j;QZ.ans=j;const ok=j===q.a;QZ.done++;if(ok)QZ.ok++;setRec(k,ok);
     $$('.opt').forEach(x=>{const jj=+x.dataset.j;x.classList.add(jj===q.a?'right':jj===j?'wrong':'dim')});
     let cites='';for(const [ln,no] of q.law.slice(0,4)){const L=SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.name===ln);if(!L)continue;const lw=await law(L.id);if(lw.arts[no])cites+=`<div class="cite"><b>${esc(sn(ln))} 第 ${esc(no)} 條</b>${esc(lw.arts[no])}</div>`}
@@ -280,11 +316,11 @@ function dgHTML(dg){const ns=(dg.n||[]).map(x=>{const [n,r]=String(x).split('|')
 
 
 /* ── 心智圖筆記（書的內容有版權：mm.json 只在本機產生、不上傳；線上版沒有這個檔就只顯示說明） ── */
-function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('mmk',m[1]);history.replaceState(null,'',location.pathname+location.search);MM=undefined;ART2U=null;toast('心智圖已解鎖');if(SUBJ)render()}}
+function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('mmk',m[1]);history.replaceState(null,'',location.pathname+location.search);MM=undefined;ART2U=null;SH=undefined;toast('心智圖與審題庫已解鎖');if(SUBJ)render()}}
 addEventListener('hashchange',takeKey);setTimeout(takeKey,0);
-async function decMM(){const k=LS.get('mmk',null);if(!k)return false;
+async function decMM(f='mm.enc'){const k=LS.get('mmk',null);if(!k)return false;
   const b64=k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4);const kb=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
-  const r=await fetch('data/mm.enc',{cache:'no-cache'});if(!r.ok)return false;const buf=new Uint8Array(await r.arrayBuffer());
+  const r=await fetch('data/'+f,{cache:'no-cache'});if(!r.ok)return false;const buf=new Uint8Array(await r.arrayBuffer());
   const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12));
   const txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
@@ -330,6 +366,56 @@ AFTER.mmunit=async({s,num})=>{const M=await mm();const u=M.units.find(x=>x.s===s
     b.parentNode.insertBefore(box,b.nextSibling);
     const dr=$('[data-drillref]',box);if(dr)dr.onclick=()=>go('quiz',{title:sn(name)+' 第'+no+'條',keys:hk});
     const ga=$('[data-goart]',box);if(ga)ga.onclick=async()=>{const lw=await law(id);let path=null;const walk=(n,p)=>{if(path)return;if(n.a.includes(no)){path=p;return}n.c.forEach(c=>walk(c,[...p,c.t]))};walk(lw.tree,[]);go('node',{id,path:path||[],tab:'arts',hl:no})}})};
+
+
+/* ── 申論審題：她的審題庫（6 科 562 題，每句手工拆好的爭點）＋貼新題目自動比對 ── */
+let SH,ENG;async function sh(){if(SH===undefined){try{SH=await getJSON('data/sh.json')}catch(e){try{SH=await decMM('sh.enc')}catch(e2){SH=false}}}return SH}
+async function eng(){if(!ENG){const L=await sh();if(!L)return null;if(!window.ShentiEngine)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='shenti.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});ENG=new ShentiEngine(L)}return ENG}
+const SHS=['刑法','刑事訴訟法','行政法','公司法','保險法','證券交易法'];
+function hl(t){let h=esc(t);h=h.replace(/((?:民國)?\d{2,4}年(?:\d{1,2}月)?(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|(?:翌|當|同|隔)日)/g,'<span class="tm">$1</span>').replace(/((?:新臺幣|新台幣)?\s*\d[\d,]*(?:\.\d+)?\s*(?:萬|億|千)?\s*元|\d+(?:\.\d+)?\s*%)/g,'<span class="am">$1</span>').replace(/([甲乙丙丁戊己庚])(?![方說案])/g,'<b class="ppl">$1</b>');return h}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[【】→§]/g,' '));u.lang='zh-TW';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
+VIEWS.shenti=async()=>{const L=await sh();
+  if(!L)return frame('審題',`<div class="empty" style="padding-top:40px">審題庫是加密的（題目與解析有版權）。<br>用你的專屬連結打開一次就會解鎖。</div>`,{big:true});
+  const cnt=s=>L.qs.filter(q=>q.s===s).length;
+  return frame('審題',`<div class="sub">題目太長、讀完一句抓不到重點？這裡每一句底下直接寫它藏的爭點。</div>
+   <div class="sec"><h2>貼一題新題目</h2><small>逐句比對你的審題庫</small></div>
+   <textarea class="ta" id="shIn" placeholder="把申論題整題貼上來（可以含小題）">${esc(LS.get('shDraft',''))}</textarea>
+   <div class="chips" id="shSub">${SHS.map(x=>`<button data-s="${x}" class="${(LS.get('shSub',[])).includes(x)?'on':''}">${x.replace('刑事訴訟法','刑訴').replace('證券交易法','證交法')}</button>`).join('')}</div>
+   <button class="cta" id="shGo">開始審題</button>
+   <div class="sec"><h2>審題庫練習</h2><small>先自己想，再點開看爭點</small></div>
+   <div class="card">${SHS.map(x=>`<button class="row" data-shs="${x}"><span class="t"><b>${x}</b><small>${cnt(x)} 題・每句都拆好爭點＋解題架構</small></span>${CHEV}</button>`).join('')}</div>
+   <div class="src">審題庫＝你六套審題機器人的內容（連芯、Jango 題型破解、各科解題書整理），只有你的專屬連結能解開。</div>`,{big:true})};
+AFTER.shenti=()=>{const i=$('#shIn');if(!i){return}
+  i.oninput=()=>LS.set('shDraft',i.value);
+  $$('#shSub button').forEach(b=>b.onclick=()=>{b.classList.toggle('on');LS.set('shSub',$$('#shSub button.on').map(x=>x.dataset.s))});
+  $('#shGo').onclick=()=>{if(!i.value.trim()){toast('先貼上題目');return}go('shnew',{text:i.value,subj:$$('#shSub button.on').map(x=>x.dataset.s)})};
+  $$('[data-shs]').forEach(b=>b.onclick=()=>go('shlist',b.dataset.shs))};
+VIEWS.shlist=async(subj)=>{const L=await sh();const done=LS.get('shDone',{});
+  const items=L.qs.map((q,i)=>[q,i]).filter(([q])=>q.s===subj);
+  return frame(subj,`<div class="card">${items.map(([q,i])=>`<button class="row" data-shq="${i}"><span class="t"><b style="font-size:15px">${esc(q.t)}</b><small>${esc(q.src)}・${q.sents.length} 句</small></span>${done[i]?'<span class="pill ok">練過</span>':''}${CHEV}</button>`).join('')}</div>`)};
+AFTER.shlist=()=>$$('[data-shq]').forEach(b=>b.onclick=()=>go('shq',+b.dataset.shq));
+VIEWS.shq=async(qi)=>{const L=await sh();const q=L.qs[qi];const zs={};L.it.filter(x=>x.q===qi).forEach(x=>zs[x.j]=x.z);
+  const show=LS.get('shShow',false);
+  return frame(q.t,`<div class="sub" style="padding-top:4px">${esc(q.s)}・${esc(q.src)}</div>
+   <div class="seg"><button id="zHide" class="${show?'':'on'}">先自己想</button><button id="zShow" class="${show?'on':''}">全部攤開</button></div>
+   <div class="card">${q.sents.map((t,j)=>`<div class="sn"><button class="spk" data-say="${j}">🔊</button><div class="st"><span class="no">${j+1}</span>${hl(t)}</div>${zs[j]?`<div class="zn ${show?'':'hid'}" data-z="${j}">${show?esc(zs[j]):'點一下看這句藏的爭點'}</div>`:''}</div>`).join('')}</div>
+   ${q.arch?`<div class="sec"><h2>📐 解題架構</h2></div><div class="card pad"><div class="zn ${show?'':'hid'}" id="arch" style="margin:0">${show?`<div class="arch">${esc(q.arch)}</div>`:'想好架構再點開'}</div></div>`:''}
+   <button class="cta ghost" id="shDone">我練完這題了</button>`)};
+AFTER.shq=async(qi)=>{const L=await sh();const q=L.qs[qi];const zs={};L.it.filter(x=>x.q===qi).forEach(x=>zs[x.j]=x.z);
+  $('#zHide').onclick=()=>{LS.set('shShow',false);render()};$('#zShow').onclick=()=>{LS.set('shShow',true);render()};
+  $$('.zn.hid[data-z]').forEach(d=>d.onclick=()=>{d.classList.remove('hid');d.textContent=zs[d.dataset.z];speak(zs[d.dataset.z])});
+  const a=$('#arch.hid');if(a)a.onclick=()=>{a.classList.remove('hid');a.innerHTML=`<div class="arch">${esc(q.arch)}</div>`};
+  $$('[data-say]').forEach(b=>b.onclick=()=>{const j=+b.dataset.say;speak(q.sents[j]+(zs[j]&&!$('.zn.hid[data-z="'+j+'"]')?'。'+zs[j]:''))});
+  $('#shDone').onclick=()=>{const d=LS.get('shDone',{});d[qi]=Date.now();LS.set('shDone',d);toast('記下來了');back()}};
+VIEWS.shnew=async({text,subj})=>{const E=await eng();const sents=E.split(text);let hit=0;
+  const rows=sents.map((t,j)=>{const f=E.facts(t);const ask=E.isAsk(t);const m=ask?[]:E.match(t,{subj});if(m.length)hit++;
+    const fx=[...f.P.map(x=>'👤 '+x),...f.T.map(x=>'⏱ '+x),...f.M.map(x=>'💰 '+x)];
+    return `<div class="sn"><button class="spk" data-say2="${j}">🔊</button><div class="st"><span class="no">${j+1}</span>${hl(t)}</div>${fx.length?`<div class="fx">${fx.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+     ${ask?`<div class="ask">❓ 這句是「問什麼」：先把題目要你回答的對象、身分、責任種類圈出來，答案要逐一回應。</div>`:''}
+     ${m.map(x=>`<div class="zn ${x.conf>=2?'':'c1'}">${esc(x.it.z)}<small>${x.conf>=2?'很像':'有點像'}：${esc(x.q.s)}・${esc(x.q.src)}「${esc(x.q.t)}」第 ${x.it.j+1} 句${x.hits.length?`　<span class="why">因為都有「${esc([...new Set(x.hits)].join('、'))}」</span>`:''}</small></div>`).join('')}</div>`}).join('');
+  return frame('審題結果',`<div class="sub" style="padding-top:4px">${sents.length} 句，其中 ${hit} 句在你的審題庫裡找到相似的爭點。<br>紫色＝很像，橘色＝有點像，請自己判斷是否適用；沒有標的句子代表題庫裡還沒有類似的拆解，<b>不代表沒有爭點</b>。</div>
+   <div class="card">${rows}</div><div class="src">比對只用你的審題庫原文，不由 AI 生成法律意見。</div>`)};
+AFTER.shnew=({text})=>{$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
 
 /* ── 錯題本 ── */
 VIEWS.wrong=async()=>{const Q=await qs();const R=LS.get('rec',{});const ws=Object.entries(R).filter(([k,r])=>r.w>0&&Q[k]).sort((a,b)=>(b[1].lw||0)-(a[1].lw||0));

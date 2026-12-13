@@ -62,3 +62,6 @@ for q in Q:
 json.dump(qs,open(os.path.join(ROOT,'docs','data','qs.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 json.dump({'subjects':subjects,'upd':json.load(open(os.path.join(ROOT,'build','ChLaw.json'),encoding='utf-8-sig'))['UpdateDate'],'nq':len(Q)},open(os.path.join(ROOT,'docs','data','subjects.json'),'w',encoding='utf-8'),ensure_ascii=False)
 for e in subjects: print(e['s'],[(l['name'],l['n'],l['k']) for l in e['laws']])
+
+# 逐選項說明
+import runpy; runpy.run_path(os.path.join(ROOT,"build","optnotes.py"))
