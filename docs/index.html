@@ -210,7 +210,7 @@ const AFTER={};
 
 /* ── 今天 ── */
 const VIEWS={};
-VIEWS.home=async()=>{const Q=await qs();const R=LS.get('rec',{});const now=Date.now();
+VIEWS.home=async()=>{const [Q]=await Promise.all([qs(),...SUBJ.subjects.map(s=>s.laws[0]).filter(L=>L&&L.n).map(L=>law(L.id))]);const R=LS.get('rec',{});const now=Date.now();
   const due=Object.entries(R).filter(([k,r])=>r.d<=now&&Q[k]).map(([k])=>k);
   const done=Object.keys(R).length, solid=Object.values(R).filter(r=>r.b>=3).length;
   const H=LS.get('hist',{});const today=H[new Date().toISOString().slice(0,10)]||0;
@@ -228,7 +228,7 @@ AFTER.home=()=>{const d=$('#doDue');if(d)d.onclick=async()=>{const Q=await qs();
   $$('[data-pick]').forEach(b=>b.onclick=()=>{const [id,p]=b.dataset.pick.split('|');go('node',{id,path:p?p.split('>'):[]})})};
 
 /* ── 知識地圖：科目 ── */
-VIEWS.map=async()=>{let h='';for(const s of SUBJ.subjects){const tot=s.laws.reduce((x,l)=>x+l.n,0);let ks=[];for(const L of s.laws){if(L.n){const lw=await law(L.id);ks=ks.concat(nodeKeys(lw,lw.tree))}}
+VIEWS.map=async()=>{let h='';await Promise.all([mm(),...SUBJ.subjects.flatMap(s=>s.laws.filter(L=>L.n).map(L=>law(L.id)))]);for(const s of SUBJ.subjects){const tot=s.laws.reduce((x,l)=>x+l.n,0);let ks=[];for(const L of s.laws){if(L.n){const lw=await law(L.id);ks=ks.concat(nodeKeys(lw,lw.tree))}}
     h+=`<button class="row" data-subj="${esc(s.s)}">${ring(mastery(ks))}<span class="t"><b>${esc(s.s)}</b><small>${s.laws.map(l=>esc(sn(l.name))).join('・')}　考過 ${tot} 題</small></span>${CHEV}</button>`}
   const Q=await qs();const other={};for(const [k,q] of Object.entries(Q))if(!q.law.length)(other[q.sec]=other[q.sec]||[]).push(k);
   const oh=Object.entries(other).map(([sec,ks])=>`<button class="row" data-oth="${esc(sec)}">${ring(mastery(ks))}<span class="t"><b>${esc(sec)}・其他考題</b><small>${ks.length} 題（大法官解釋、國際公法、法學英文、觀念題等）</small></span>${CHEV}</button>`).join('');

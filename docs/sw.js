@@ -1,5 +1,5 @@
 // 介面與資料都可離線：先走網路、失敗才用快取
-const C = 'ks-v4';
+const C = 'ks-v5';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'data/subjects.json', 'data/qs.json'])));
   self.skipWaiting();
