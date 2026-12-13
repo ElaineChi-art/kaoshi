@@ -280,7 +280,15 @@ function dgHTML(dg){const ns=(dg.n||[]).map(x=>{const [n,r]=String(x).split('|')
 
 
 /* ── 心智圖筆記（書的內容有版權：mm.json 只在本機產生、不上傳；線上版沒有這個檔就只顯示說明） ── */
-let MM;async function mm(){if(MM===undefined){try{MM=await getJSON('data/mm.json')}catch(e){MM=false}}return MM}
+function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('mmk',m[1]);history.replaceState(null,'',location.pathname+location.search);MM=undefined;ART2U=null;toast('心智圖已解鎖');if(SUBJ)render()}}
+addEventListener('hashchange',takeKey);setTimeout(takeKey,0);
+async function decMM(){const k=LS.get('mmk',null);if(!k)return false;
+  const b64=k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4);const kb=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const r=await fetch('data/mm.enc',{cache:'no-cache'});if(!r.ok)return false;const buf=new Uint8Array(await r.arrayBuffer());
+  const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12));
+  const txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
+let MM;async function mm(){if(MM===undefined){try{MM=await getJSON('data/mm.json')}catch(e){try{MM=await decMM()}catch(e2){MM=false}}}return MM}
 const LAWBYID=id=>SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.id===id);
 function refLabel(r){const [id,no]=r.split('|');if(id.startsWith('x:'))return sn(id.slice(2))+' §'+no;const L=LAWBYID(id);return (L?sn(L.name):'')+' §'+no}
 let ART2U=null;async function art2u(){if(ART2U)return ART2U;const M=await mm();ART2U={};if(M)M.units.forEach((u,i)=>u.refs.forEach(r=>(ART2U[r]=ART2U[r]||[]).push(i)));return ART2U}

@@ -160,3 +160,14 @@ for s in ['憲法', '行政法', '民事訴訟法', '刑事訴訟法']:
     us = [u for u in units if u['s'] == s]
     print(s, len(us), '單元', '引用條文', sum(len(u['refs']) for u in us), '對到題目', len(set(k for u in us for k in u['qs'])), '缺頁', sum(u['miss'] for u in us))
 print('不在地圖內的法規', {k: len(v) for k, v in ext.items()})
+
+# ── 加密版（給手機用）：AES-256-GCM，鑰匙只在 ~/Library/Kaoshi/mm-key.txt 與她的網址 #k= 裡，不進 repo ──
+import base64, gzip
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+kp = os.path.expanduser('~/Library/Kaoshi/mm-key.txt')
+if os.path.exists(kp):
+    k = open(kp).read().strip(); key = base64.urlsafe_b64decode(k + '=' * (-len(k) % 4))
+    raw = gzip.compress(json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode(), 9)
+    iv = os.urandom(12); ct = AESGCM(key).encrypt(iv, raw, b'kaoshi-mm')
+    open(os.path.join(ROOT, 'docs', 'data', 'mm.enc'), 'wb').write(iv + ct)
+    print('加密版 mm.enc', len(iv + ct), 'bytes')
