@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="一試地圖">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon180.png">
+<title>一試知識地圖</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.2);--lab:#000;--lab2:rgba(60,60,67,.62);--lab3:rgba(60,60,67,.32);
+  --sep:rgba(60,60,67,.16);--acc:#2f6bff;--ok:#1f9d55;--bad:#e5484d;--warn:#e8890c;--heat:#ff6a3d;--gold:#c99a1a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.36);--lab:#fff;--lab2:rgba(235,235,245,.62);--lab3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.55);--acc:#5b8cff;--heat:#ff7f57}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--lab);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{max-width:680px;margin:0 auto;min-height:100svh;padding-bottom:calc(env(safe-area-inset-bottom) + 80px)}
+.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.nav .back{color:var(--acc);font-size:17px;display:flex;align-items:center;gap:2px;min-width:64px;padding:6px 4px}
+.nav .ttl{flex:1;text-align:center;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .r{min-width:64px;text-align:right}
+.big{font-size:32px;font-weight:800;letter-spacing:-.3px;padding:6px 18px 2px}
+.sub{color:var(--lab2);font-size:14.5px;padding:0 18px 12px;line-height:1.45}
+.sec{display:flex;align-items:baseline;justify-content:space-between;padding:18px 18px 8px}
+.sec h2{font-size:20px;font-weight:700}.sec small{color:var(--lab2);font-size:13px}
+.card{background:var(--card);border-radius:14px;margin:0 16px 12px;overflow:hidden}
+.pad{padding:14px 16px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 16px;border-top:.5px solid var(--sep)}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:16px;font-weight:600}.row .t small{display:block;color:var(--lab2);font-size:13px}
+.chev{width:8px;height:13px;flex:none;opacity:.35}
+.ring{flex:none;width:44px;height:44px}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--fill);color:var(--lab2)}
+.pill.hot{background:color-mix(in srgb,var(--heat) 16%,transparent);color:var(--heat)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 12px}
+.stat{background:var(--card);border-radius:14px;padding:12px}.stat b{display:block;font-size:24px;font-weight:800}.stat small{color:var(--lab2);font-size:12.5px}
+.cta{display:block;width:calc(100% - 32px);margin:4px 16px 12px;height:52px;border-radius:14px;background:var(--acc);color:#fff;font-size:17px;font-weight:700}
+.cta.ghost{background:var(--fill);color:var(--acc)}
+/* 架構樹 */
+.tn{border-top:.5px solid var(--sep)}
+.tn:first-child{border-top:0}
+.th{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 14px}
+.th .tw{width:14px;flex:none;opacity:.5;transition:transform .2s;font-size:11px}
+.tn.open>.th .tw{transform:rotate(90deg)}
+.th .tt{flex:1;min-width:0;font-size:15px;line-height:1.35;text-align:left}
+.th .tt small{display:block;font-size:12px;color:var(--lab2);margin-top:2px}
+.heat{flex:none;width:58px;height:6px;border-radius:3px;background:var(--fill);overflow:hidden}.heat i{display:block;height:100%;background:var(--heat);border-radius:3px}
+.mdots{flex:none;display:flex;gap:2px}.mdots i{width:6px;height:6px;border-radius:50%;background:var(--fill2)}.mdots i.m1{background:var(--warn)}.mdots i.m2{background:var(--ok)}
+.tc{display:none;padding-left:14px}.tn.open>.tc{display:block}
+.go{flex:none;font-size:13px;font-weight:700;color:var(--acc);padding:5px 10px;border-radius:999px;background:var(--fill)}
+/* 條文 */
+.art{padding:12px 16px;border-top:.5px solid var(--sep)}
+.art:first-child{border-top:0}
+.art .ah{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.art .an{font-weight:800;font-size:15px}
+.art .ax{font-size:15px;line-height:1.7;white-space:pre-wrap;color:var(--lab)}
+.art.cold .ax{color:var(--lab2)}
+.art .aq{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.art .aq button{font-size:12.5px;padding:4px 9px;border-radius:999px;background:var(--fill);color:var(--acc);font-weight:600}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:0 16px 12px}
+.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px;font-weight:600;color:var(--lab2)}
+.seg button.on{background:var(--card);color:var(--lab);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* 刷題 */
+.qhead{display:flex;justify-content:space-between;align-items:center;padding:0 18px 8px;color:var(--lab2);font-size:13.5px}
+.prog{height:4px;border-radius:2px;background:var(--fill);margin:0 16px 12px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+.stem{font-size:17px;line-height:1.65;font-weight:500}
+.opt{display:flex;gap:10px;width:100%;text-align:left;padding:13px 14px;border-radius:12px;background:var(--card);margin:0 16px 9px;width:calc(100% - 32px);font-size:15.5px;line-height:1.55;border:2px solid transparent}
+.opt .L{flex:none;width:24px;height:24px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.opt.right{border-color:var(--ok)}.opt.right .L{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad)}.opt.wrong .L{background:var(--bad);color:#fff}
+.opt.dim{opacity:.55}
+.exp{background:var(--card);border-radius:14px;margin:4px 16px 12px;padding:14px 16px}
+.exp h3{font-size:15px;margin-bottom:6px}.exp .verdict{font-size:18px;font-weight:800;margin-bottom:8px}
+.exp .verdict.y{color:var(--ok)}.exp .verdict.n{color:var(--bad)}
+.exp .nb{white-space:pre-wrap;font-size:15px;line-height:1.7}
+.exp .cite{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:14px;line-height:1.65}
+.exp .cite b{display:block;margin-bottom:2px}
+.dg{margin-top:10px}
+.dg svg{width:100%;height:auto;display:block}
+.dg .pt{margin-top:6px;font-size:14px;font-weight:600}
+.dgo{margin-top:8px;font-size:13.5px;line-height:1.55}.dgo div{padding:3px 0}.dgo .y{color:var(--ok)}.dgo .n{color:var(--bad)}
+.next{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:20;display:none}
+.next.on{display:block}.next .in{max-width:648px;margin:0 auto;display:flex;gap:10px}
+.next button{flex:1;height:50px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.next button.g{flex:none;width:96px;background:var(--fill);color:var(--lab)}
+.empty{color:var(--lab2);text-align:center;padding:30px 20px;font-size:15px}
+.src{color:var(--lab3);font-size:12px;text-align:center;padding:16px 20px 30px;line-height:1.6}
+.src a{color:var(--lab2)}
+.search{margin:0 16px 12px;display:flex;background:var(--fill);border-radius:10px;padding:0 10px}
+.search input{flex:1;border:0;background:none;font:inherit;padding:9px 4px;color:var(--lab);outline:none}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;white-space:nowrap}
+.toast.on{opacity:1}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .in{display:flex;width:100%;max-width:680px}
+.tabbar button{flex:1;padding:7px 0 6px;font-size:11px;color:var(--lab2);display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar button.on{color:var(--acc)}.tabbar svg{width:25px;height:25px}
+body.quiz .tabbar{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="next" id="next"><div class="in"><button class="g" id="nxQuit">結束</button><button id="nxGo">下一題</button></div></div>
+<nav class="tabbar"><div class="in">
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>今天</button>
+  <button data-tab="map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 3h7v4h-7zm0-3h7v2h-7z"/></svg>知識地圖</button>
+  <button data-tab="wrong"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h9l5 5v13H6zm8 1.5V9h4.5zM9 13h8v1.6H9zm0 3.3h8v1.6H9z"/></svg>錯題本</button>
+  <button data-tab="find"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>查條文</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('ks_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ks_'+k,JSON.stringify(v))}catch(e){}}};
+const toast=(t,ms=1800)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)};
+const CHEV='<svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const SHORT={'中華民國刑法':'刑法','中華民國憲法':'憲法','中華民國憲法增修條文':'增修條文','民事訴訟法':'民訴','刑事訴訟法':'刑訴','證券交易法':'證交法','涉外民事法律適用法':'涉民法'};
+const sn=n=>SHORT[n]||n;
+let SUBJ=null,QS=null;const LAWC={};
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function law(id){return LAWC[id]||(LAWC[id]=await getJSON('data/law_'+id+'.json'))}
+async function qs(){return QS||(QS=await getJSON('data/qs.json'))}
+
+/* ── 熟練度（每題一個盒子；答對升一盒、答錯回 0；盒子決定下次出現的天數） ── */
+const BOX_DAYS=[0,1,3,7,16,35];
+function rec(k){return (LS.get('rec',{}))[k]}
+function setRec(k,ok){const R=LS.get('rec',{});const r=R[k]||{b:0,n:0,w:0};r.n++;if(ok){r.b=Math.min(5,r.b+1)}else{r.b=0;r.w++;r.lw=Date.now()}
+  r.d=Date.now()+BOX_DAYS[r.b]*864e5;r.t=Date.now();R[k]=r;LS.set('rec',R);
+  const day=new Date().toISOString().slice(0,10);const H=LS.get('hist',{});H[day]=(H[day]||0)+1;LS.set('hist',H)}
+const lvl=k=>{const r=rec(k);return !r?0:r.b>=3?2:r.b>=1?1:0};   // 0 未會 1 練習中 2 穩固
+function nodeKeys(lw,node){const out=[];const walk=n=>{for(const a of n.a)for(const k of (lw.hits[a]||[]))out.push(k);n.c.forEach(walk)};walk(node);return [...new Set(out)]}
+function mastery(keys){if(!keys.length)return null;let s=0;for(const k of keys)s+=lvl(k);return s/(2*keys.length)}
+function ring(p,size=44){const r=18,c=2*Math.PI*r,v=p==null?0:p;const col=v>=.75?'var(--ok)':v>=.35?'var(--warn)':'var(--acc)';
+  return `<svg class="ring" viewBox="0 0 44 44" style="width:${size}px;height:${size}px"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*v} ${c}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">${p==null?'–':Math.round(v*100)}</text></svg>`}
+function dots(keys){const n=Math.min(keys.length,8);if(!n)return '';const ls=keys.map(lvl).sort((a,b)=>b-a);const step=keys.length/n;let h='';for(let i=0;i<n;i++){const v=ls[Math.floor(i*step)];h+=`<i class="${v===2?'m2':v===1?'m1':''}"></i>`}return `<span class="mdots" title="熟練度">${h}</span>`}
+
+/* ── 路由 ── */
+let STACK=[];let TAB='home';
+function go(view,arg,{replace=false}={}){if(replace)STACK.pop();STACK.push([view,arg]);render()}
+function back(){STACK.pop();if(!STACK.length)STACK=[[TAB]];render()}
+function setTab(t){TAB=t;STACK=[[t]];$$('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render()}
+$$('.tabbar button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function frame(title,body,{big=false,right=''}={}){const canBack=STACK.length>1;
+  return `<div class="nav">${canBack?`<button class="back" id="bk"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>返回</button>`:'<span style="min-width:64px"></span>'}<div class="ttl">${big?'':esc(title)}</div><div class="r">${right}</div></div>${big?`<div class="big">${esc(title)}</div>`:''}${body}`}
+async function render(){const [v,a]=STACK[STACK.length-1];document.body.classList.toggle('quiz',v==='quiz');$('#next').classList.remove('on');
+  const A=$('#app');try{A.innerHTML=await VIEWS[v](a)}catch(e){A.innerHTML=frame('錯誤',`<div class="empty">載入失敗：${esc(e.message)}<br>請確認網路後重新整理。</div>`)}
+  const bk=$('#bk');if(bk)bk.onclick=back;window.scrollTo(0,0);if(AFTER[v])AFTER[v](a)}
+const AFTER={};
+
+/* ── 今天 ── */
+const VIEWS={};
+VIEWS.home=async()=>{const Q=await qs();const R=LS.get('rec',{});const now=Date.now();
+  const due=Object.entries(R).filter(([k,r])=>r.d<=now&&Q[k]).map(([k])=>k);
+  const done=Object.keys(R).length, solid=Object.values(R).filter(r=>r.b>=3).length;
+  const H=LS.get('hist',{});const today=H[new Date().toISOString().slice(0,10)]||0;
+  // 找「考最多、我最不熟」的節點：每科第一部法規的第二層
+  const picks=[];for(const s of SUBJ.subjects){for(const L of s.laws.slice(0,1)){if(!L.n)continue;const lw=await law(L.id);
+      const walk=(n,path)=>{if(n.c.length&&path.length<2){n.c.forEach(c=>walk(c,[...path,c.t]))}else{const ks=nodeKeys(lw,n);if(ks.length>=6){const m=mastery(ks)||0;picks.push({s:s.s,id:L.id,path,t:n.t,n:ks.length,m,score:ks.length*(1-m)})}}};walk(lw.tree,[])}}
+  picks.sort((a,b)=>b.score-a.score);
+  return frame('今天',`<div class="sub">109–114 年司律一試 ${SUBJ.nq} 題 × 全國法規資料庫官方架構。先看清楚整個架構，再一個點一個點刷到穩固。</div>
+  <div class="stats"><div class="stat"><b>${today}</b><small>今天做了幾題</small></div><div class="stat"><b>${due.length}</b><small>今天該複習</small></div><div class="stat"><b>${solid}</b><small>已穩固（共 ${done} 題做過）</small></div></div>
+  ${due.length?`<button class="cta" id="doDue">複習今天到期的 ${due.length} 題</button>`:''}
+  <div class="sec"><h2>建議先練</h2><small>考得多 × 你還不熟</small></div>
+  <div class="card">${picks.slice(0,6).map(p=>`<button class="row" data-pick="${esc(p.id)}|${esc(p.path.join('>'))}">${ring(p.m)}<span class="t"><b>${esc(p.s)}・${esc(p.t.replace(/\s+/g,''))}</b><small>${esc(p.path.slice(0,-1).join('・').replace(/\s+/g,''))}${p.path.length>1?'・':''}考過 ${p.n} 題</small></span>${CHEV}</button>`).join('')}</div>
+  <div class="src">考題：考選部司律一試 109–114 年（公開試題）・法條：全國法規資料庫 ${esc(SUBJ.upd||'')} 版・詳解為整理筆記，請以法條原文為準</div>`,{big:true})};
+AFTER.home=()=>{const d=$('#doDue');if(d)d.onclick=async()=>{const Q=await qs();const R=LS.get('rec',{});const ks=Object.entries(R).filter(([k,r])=>r.d<=Date.now()&&Q[k]).map(([k])=>k);go('quiz',{title:'今天的複習',keys:ks})};
+  $$('[data-pick]').forEach(b=>b.onclick=()=>{const [id,p]=b.dataset.pick.split('|');go('node',{id,path:p?p.split('>'):[]})})};
+
+/* ── 知識地圖：科目 ── */
+VIEWS.map=async()=>{let h='';for(const s of SUBJ.subjects){const tot=s.laws.reduce((x,l)=>x+l.n,0);let ks=[];for(const L of s.laws){if(L.n){const lw=await law(L.id);ks=ks.concat(nodeKeys(lw,lw.tree))}}
+    h+=`<button class="row" data-subj="${esc(s.s)}">${ring(mastery(ks))}<span class="t"><b>${esc(s.s)}</b><small>${s.laws.map(l=>esc(sn(l.name))).join('・')}　考過 ${tot} 題</small></span>${CHEV}</button>`}
+  const Q=await qs();const other={};for(const [k,q] of Object.entries(Q))if(!q.law.length)(other[q.sec]=other[q.sec]||[]).push(k);
+  const oh=Object.entries(other).map(([sec,ks])=>`<button class="row" data-oth="${esc(sec)}">${ring(mastery(ks))}<span class="t"><b>${esc(sec)}・其他考題</b><small>${ks.length} 題（大法官解釋、國際公法、法學英文、觀念題等）</small></span>${CHEV}</button>`).join('');
+  return frame('知識地圖',`<div class="sub">每一科照官方法典的編、章、節排開。橘色條＝109–114 年考過幾題，圓圈＝你的熟練度。</div><div class="card">${h}</div>
+  <div class="sec"><h2>其他考題</h2><small>沒有引用單一法條</small></div><div class="card">${oh}</div>`,{big:true})};
+AFTER.map=()=>{$$('[data-subj]').forEach(b=>b.onclick=()=>go('subj',b.dataset.subj));$$('[data-oth]').forEach(b=>b.onclick=async()=>{const Q=await qs();go('quiz',{title:b.dataset.oth+'・其他考題',keys:Object.keys(Q).filter(k=>!Q[k].law.length&&Q[k].sec===b.dataset.oth)})})};
+
+VIEWS.subj=async(name)=>{const s=SUBJ.subjects.find(x=>x.s===name);let h='';
+  for(const L of s.laws){const lw=await law(L.id);const ks=nodeKeys(lw,lw.tree);
+    h+=`<button class="row" data-law="${L.id}">${ring(mastery(ks))}<span class="t"><b>${esc(L.name)}</b><small>${L.k} 條・考過 ${L.n} 題・${L.mod.slice(0,4)}/${L.mod.slice(4,6)}/${L.mod.slice(6)} 修正</small></span>${CHEV}</button>`}
+  return frame(name,`<div class="card">${h}</div>`)};
+AFTER.subj=()=>$$('[data-law]').forEach(b=>b.onclick=()=>go('node',{id:b.dataset.law,path:[]}));
+
+/* ── 架構節點：樹＋條文＋刷題 ── */
+function findNode(lw,path){let n=lw.tree;for(const t of path){const c=n.c.find(x=>x.t===t);if(!c)break;n=c}return n}
+function treeHTML(lw,n,path,max){return n.c.map(c=>{const p=[...path,c.t];const ks=nodeKeys(lw,c);const w=max?Math.max(ks.length?4:0,ks.length/max*100):0;
+  return `<div class="tn"><div class="th">${c.c.length?'<span class="tw">▶</span>':'<span class="tw"></span>'}<button class="tt" data-open="${esc(p.join('>'))}">${esc(c.t)}<small>${c.k} 條・考過 ${ks.length} 題</small></button><span class="heat"><i style="width:${w}%"></i></span>${dots(ks)}</div>${c.c.length?`<div class="tc">${treeHTML(lw,c,p,max)}</div>`:''}</div>`}).join('')}
+VIEWS.node=async({id,path,tab})=>{const lw=await law(id);const n=findNode(lw,path);const ks=nodeKeys(lw,n);const T=tab||(n.c.length?'tree':'arts');
+  const max=Math.max(1,...n.c.map(c=>nodeKeys(lw,c).length));
+  const title=path.length?n.t.replace(/\s+/g,''):lw.name;
+  let body=`<div class="sub" style="padding-top:4px">${esc(sn(lw.name))}${path.length?'・'+esc(path.map(x=>x.replace(/\s+/g,'')).join('・')):''}</div>
+   <div class="stats"><div class="stat"><b>${n.k}</b><small>條文</small></div><div class="stat"><b>${ks.length}</b><small>考過的題目</small></div><div class="stat"><b>${ks.length?Math.round((mastery(ks)||0)*100)+'%':'–'}</b><small>熟練度</small></div></div>
+   ${ks.length?`<button class="cta" id="drill">刷這一塊的 ${ks.length} 題</button>`:''}
+   <div class="seg">${n.c.length?`<button data-t="tree" class="${T==='tree'?'on':''}">架構</button>`:''}<button data-t="arts" class="${T==='arts'?'on':''}">條文（考過的標橘色）</button></div>`;
+  if(T==='tree')body+=`<div class="card" id="tree">${treeHTML(lw,n,path,max)}</div>`;
+  else{const arts=[];const walk=x=>{arts.push(...x.a);x.c.forEach(walk)};walk(n);
+    body+=`<div class="card">${arts.map(a=>{const hk=lw.hits[a]||[];return `<div class="art ${hk.length?'':'cold'}" id="a-${esc(a)}"><div class="ah"><span class="an">第 ${esc(a)} 條</span>${hk.length?`<span class="pill hot">考過 ${hk.length} 次</span>`:''}</div><div class="ax">${esc(lw.arts[a])}</div>${hk.length?`<div class="aq">${hk.map(k=>`<button data-q="${esc(k)}">${esc(k.replace(/-/g,' '))}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="empty">這一塊沒有條文</div>'}</div>`}
+  body+=`<div class="src">條文來源：<a href="${esc(lw.url)}" target="_blank" rel="noopener">全國法規資料庫・${esc(lw.name)}</a></div>`;
+  return frame(title,body)};
+AFTER.node=({id,path,tab})=>{
+  $$('.seg button').forEach(b=>b.onclick=()=>{STACK[STACK.length-1][1]={id,path,tab:b.dataset.t};render()});
+  $$('.th').forEach(h=>{const tw=$('.tw',h);if(tw&&tw.textContent)tw.onclick=e=>{h.parentNode.classList.toggle('open')}});
+  $$('[data-open]').forEach(b=>b.onclick=()=>go('node',{id,path:b.dataset.open.split('>')}));
+  const d=$('#drill');if(d)d.onclick=async()=>{const lw=await law(id);const n=findNode(lw,path);go('quiz',{title:(path.length?n.t:lw.name).replace(/\s+/g,''),keys:nodeKeys(lw,n)})};
+  $$('[data-q]').forEach(b=>b.onclick=()=>go('quiz',{title:'單題',keys:[b.dataset.q]}))};
+
+/* ── 刷題：先出還沒穩固的、錯過的；每題作答後立刻看詳解＋法條＋關係圖 ── */
+function order(keys){const now=Date.now();return keys.map(k=>{const r=rec(k);return [k,!r?1:r.b<3?0:r.d<=now?2:3,r?r.b:0,Math.random()]}).sort((a,b)=>a[1]-b[1]||a[2]-b[2]||a[3]-b[3]).map(x=>x[0])}
+let QZ=null;
+VIEWS.quiz=async({title,keys})=>{const Q=await qs();if(!QZ||QZ.src!==keys){QZ={src:keys,list:order(keys).filter(k=>Q[k]),i:0,ok:0,done:0,ans:null}}
+  if(QZ.i>=QZ.list.length)return frame(title,`<div class="empty" style="padding-top:60px"><div style="font-size:44px">🎯</div><b style="font-size:20px;color:var(--lab)">這一輪做完了</b><br>答對 ${QZ.ok}／${QZ.done} 題。答錯的會在明天回到「今天該複習」。</div><button class="cta" id="again">再刷一輪（先出不熟的）</button><button class="cta ghost" id="bk2">回去</button>`);
+  const k=QZ.list[QZ.i],q=Q[k];
+  return frame(title,`<div class="qhead"><span>${q.y} 年・${esc(q.sec)}・第 ${q.no} 題</span><span>${QZ.i+1}／${QZ.list.length}</span></div><div class="prog"><i style="width:${(QZ.i)/QZ.list.length*100}%"></i></div>
+   <div class="card pad"><div class="stem">${esc(q.st)}</div></div>
+   ${q.o.map((o,j)=>`<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span>${esc(o)}</span></button>`).join('')}<div id="exp"></div>`)};
+AFTER.quiz=({title,keys})=>{const a=$('#again');if(a){a.onclick=()=>{QZ=null;render()};$('#bk2').onclick=back;return}
+  const Q=QS;const k=QZ.list[QZ.i],q=Q[k];
+  $$('.opt').forEach(b=>b.onclick=async()=>{if(QZ.ans!=null)return;const j=+b.dataset.j;QZ.ans=j;const ok=j===q.a;QZ.done++;if(ok)QZ.ok++;setRec(k,ok);
+    $$('.opt').forEach(x=>{const jj=+x.dataset.j;x.classList.add(jj===q.a?'right':jj===j?'wrong':'dim')});
+    let cites='';for(const [ln,no] of q.law.slice(0,4)){const L=SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.name===ln);if(!L)continue;const lw=await law(L.id);if(lw.arts[no])cites+=`<div class="cite"><b>${esc(sn(ln))} 第 ${esc(no)} 條</b>${esc(lw.arts[no])}</div>`}
+    const r=rec(k);
+    $('#exp').innerHTML=`<div class="exp"><div class="verdict ${ok?'y':'n'}">${ok?'答對了':'答錯了，正確答案是 '+'ABCD'[q.a]}</div>
+      ${q.note?`<h3>${esc(q.note.concept||'')}</h3><div class="nb">${esc(q.note.body||'')}</div>`:''}
+      ${q.dg?dgHTML(q.dg):''}${cites}${q.ref&&q.ref.length?`<div class="cite"><b>相關大法官解釋</b>${esc(q.ref.join('、'))}</div>`:''}
+      <div class="src" style="padding:12px 0 0;text-align:left">這題的熟練度：${['還不會','練習中','練習中','穩固','穩固','穩固'][r.b]}（下次出現：${r.b?BOX_DAYS[r.b]+' 天後':'這輪結束前再出一次'}）</div></div>`;
+    if(!ok&&QZ.list.indexOf(k,QZ.i+1)<0&&QZ.list.length-QZ.i>3)QZ.list.splice(Math.min(QZ.list.length,QZ.i+4),0,k);   // 錯的 3 題後再考一次
+    $('#next').classList.add('on');$('#exp').scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#nxGo').onclick=()=>{QZ.i++;QZ.ans=null;render()};$('#nxQuit').onclick=()=>{QZ.i=QZ.list.length;render()}};
+
+/* 關係圖：節點排成一圈，箭頭標關係 */
+function dgHTML(dg){const ns=(dg.n||[]).map(x=>{const [n,r]=String(x).split('|');return {n,r}});if(!ns.length)return '';
+  const W=340,H=ns.length<=2?150:210,cx=W/2,cy=H/2,R=ns.length<=2?110:Math.min(120,H/2-30);
+  ns.forEach((p,i)=>{const a=ns.length<=2?Math.PI*(i?0:1):(-Math.PI/2+2*Math.PI*i/ns.length);p.x=cx+R*Math.cos(a);p.y=cy+(ns.length<=2?0:(H/2-34)*Math.sin(a))});
+  const idx=Object.fromEntries(ns.map((p,i)=>[p.n,i]));
+  const es=(dg.e||[]).map(x=>{const [ab,l]=String(x).split('|');const [a,b]=ab.split('>');return {a:ns[idx[a]],b:ns[idx[b]],l}}).filter(e=>e.a&&e.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="當事人關係圖"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
+  es.forEach(e=>{const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;const x1=e.a.x+ux*24,y1=e.a.y+uy*24,x2=e.b.x-ux*26,y2=e.b.y-uy*26;
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#ar)"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-6}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">${esc((e.l||'').slice(0,16))}</text>`});
+  ns.forEach(p=>{s+=`<circle cx="${p.x}" cy="${p.y}" r="22" fill="var(--acc)" fill-opacity=".14" stroke="var(--acc)"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${esc(p.n.slice(0,3))}</text>${p.r?`<text x="${p.x}" y="${p.y+38}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">${esc(p.r)}</text>`:''}`});
+  s+='</svg>';
+  const o=(dg.o||[]).map(x=>`<div class="${x.y?'y':'n'}">${x.y?'✓':'✗'} ${esc(x.t)}　<span style="color:var(--lab2)">${esc(x.why||'')}</span></div>`).join('');
+  return `<div class="dg">${s}${dg.p?`<div class="pt">📌 ${esc(dg.p)}</div>`:''}${o?`<div class="dgo">${o}</div>`:''}</div>`}
+
+/* ── 錯題本 ── */
+VIEWS.wrong=async()=>{const Q=await qs();const R=LS.get('rec',{});const ws=Object.entries(R).filter(([k,r])=>r.w>0&&Q[k]).sort((a,b)=>(b[1].lw||0)-(a[1].lw||0));
+  return frame('錯題本',`<div class="sub">答錯過的題目。答對三次以上會變成「穩固」。</div>${ws.length?`<button class="cta" id="doW">把還不穩固的錯題刷一輪</button><div class="card">${ws.slice(0,200).map(([k,r])=>{const q=Q[k];return `<button class="row" data-q="${esc(k)}"><span class="t"><b style="font-weight:500;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(q.st)}</b><small>${q.y} 年・${esc(q.sec)}・錯 ${r.w} 次</small></span><span class="pill ${r.b>=3?'ok':'bad'}">${r.b>=3?'穩固':'未穩'}</span></button>`}).join('')}</div>`:'<div class="empty">還沒有錯題。去「知識地圖」挑一塊開始刷。</div>'}`,{big:true})};
+AFTER.wrong=()=>{const d=$('#doW');if(d)d.onclick=()=>{const R=LS.get('rec',{});go('quiz',{title:'錯題',keys:Object.entries(R).filter(([k,r])=>r.w>0&&r.b<3).map(([k])=>k)})};$$('[data-q]').forEach(b=>b.onclick=()=>go('quiz',{title:'單題',keys:[b.dataset.q]}))};
+
+/* ── 查條文：輸入「民法 184」或關鍵字 ── */
+VIEWS.find=async()=>frame('查條文',`<div class="search"><input id="fq" placeholder="例：民法 184、侵權行為、表見代理" enterkeyhint="search" autocomplete="off"></div><div id="fr"><div class="empty">輸入法規＋條號，或任何關鍵字</div></div>`,{big:true});
+AFTER.find=()=>{const i=$('#fq');let t;i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>search(i.value.trim()),250)};i.focus()};
+async function search(s){const box=$('#fr');if(!s){box.innerHTML='<div class="empty">輸入法規＋條號，或任何關鍵字</div>';return}
+  const all=SUBJ.subjects.flatMap(x=>x.laws);const m=s.match(/^(.+?)\s*第?\s*([\d]+(?:-\d+)?)\s*條?$/);let out=[];
+  if(m){const L=all.find(l=>l.name===m[1]||sn(l.name)===m[1]||l.name.includes(m[1]));if(L){const lw=await law(L.id);if(lw.arts[m[2]])out.push([L,m[2],lw])}}
+  if(!out.length){for(const L of all){const lw=await law(L.id);for(const [no,tx] of Object.entries(lw.arts)){if(tx.includes(s)){out.push([L,no,lw]);if(out.length>=60)break}}if(out.length>=60)break}}
+  box.innerHTML=out.length?`<div class="card">${out.map(([L,no,lw])=>{const hk=lw.hits[no]||[];return `<div class="art"><div class="ah"><span class="an">${esc(sn(L.name))} 第 ${esc(no)} 條</span>${hk.length?`<span class="pill hot">考過 ${hk.length} 次</span>`:''}</div><div class="ax">${esc(lw.arts[no]).replace(new RegExp(esc(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),'<mark>$&</mark>')}</div>${hk.length?`<div class="aq">${hk.map(k=>`<button data-q="${esc(k)}">${esc(k.replace(/-/g,' '))}</button>`).join('')}</div>`:''}</div>`}).join('')}</div>`:'<div class="empty">找不到</div>';
+  $$('[data-q]',box).forEach(b=>b.onclick=()=>go('quiz',{title:'單題',keys:[b.dataset.q]}))}
+
+(async()=>{try{SUBJ=await getJSON('data/subjects.json')}catch(e){$('#app').innerHTML='<div class="empty" style="padding-top:80px">載入失敗，請確認網路後重新整理</div>';return}
+  setTab('home');if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')})();
+</script>
+</body>
+</html>
