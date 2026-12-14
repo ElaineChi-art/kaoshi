@@ -170,6 +170,7 @@ body.quiz .tabbar{display:none}
   <button data-tab="find"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>查條文</button>
 </div></nav>
 <div class="toast" id="toast"></div>
+<script src="/apps/unlock.js"></script>
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -237,6 +238,7 @@ VIEWS.map=async()=>{let h='';await Promise.all([mm(),...SUBJ.subjects.flatMap(s=
   const M=await mm();let mh='';
   if(M){mh=`<div class="sec"><h2>我的心智圖</h2><small>你拍的書，接上條文和考題</small></div><div class="card">${MMS.map(n=>{const us=M.units.filter(u=>u.s===n);if(!us.length)return '';const ks=[...new Set(us.flatMap(u=>u.qs))];return `<button class="row" data-mms="${esc(n)}">${ring(mastery(ks))}<span class="t"><b>${esc(n)}</b><small>${us.length} 個單元・對到 ${ks.length} 題</small></span>${CHEV}</button>`}).join('')}</div>`}
   return frame('知識地圖',`<div class="sub">每一科照官方法典的編、章、節排開。橘色條＝109–114 年考過幾題，圓圈＝你的熟練度。</div>${mh}<div class="sec"><h2>官方法典架構</h2><small>全國法規資料庫</small></div><div class="card">${h}</div>
+  ${M?'':`<div class="card pad" style="text-align:center"><div style="font-size:14px;color:var(--lab2)">你的心智圖與審題庫是加密的，輸入解鎖碼即可在這支手機打開。</div><button data-unlock style="margin-top:14px;background:#2f6bff;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;border:0;font-size:15px">輸入解鎖碼</button></div>`}
   <div class="sec"><h2>其他考題</h2><small>沒有引用單一法條</small></div><div class="card">${oh}</div>`,{big:true})};
 AFTER.map=()=>{$$('[data-mms]').forEach(b=>b.onclick=()=>go('mmsubj',b.dataset.mms));$$('[data-subj]').forEach(b=>b.onclick=()=>go('subj',b.dataset.subj));$$('[data-oth]').forEach(b=>b.onclick=async()=>{const Q=await qs();go('quiz',{title:b.dataset.oth+'・其他考題',keys:Object.keys(Q).filter(k=>!Q[k].law.length&&Q[k].sec===b.dataset.oth)})})};
 
@@ -318,13 +320,14 @@ function dgHTML(dg){const ns=(dg.n||[]).map(x=>{const [n,r]=String(x).split('|')
 
 
 /* ── 心智圖筆記（書的內容有版權：mm.json 只在本機產生、不上傳；線上版沒有這個檔就只顯示說明） ── */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-unlock]');if(!b||!window.KeyUnlock)return;e.preventDefault();const k=await KeyUnlock.ask('一試知識地圖');if(k){LS.set('mmk',k);location.reload()}});
 function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('mmk',m[1]);history.replaceState(null,'',location.pathname+location.search);MM=undefined;ART2U=null;SH=undefined;toast('心智圖與審題庫已解鎖');if(SUBJ)render()}}
 addEventListener('hashchange',takeKey);setTimeout(takeKey,0);
 async function decMM(f='mm.enc'){const k=LS.get('mmk',null);if(!k)return false;
   const b64=k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4);const kb=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   const r=await fetch('data/'+f,{cache:'no-cache'});if(!r.ok)return false;const buf=new Uint8Array(await r.arrayBuffer());
   const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12));
+  let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12))}catch(e){LS.set('mmk',null);return false}
   const txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
 let MM;async function mm(){if(MM===undefined){try{MM=await getJSON('data/mm.json')}catch(e){try{MM=await decMM()}catch(e2){MM=false}}}return MM}
 const LAWBYID=id=>SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.id===id);
@@ -377,7 +380,7 @@ const SHS=['刑法','刑事訴訟法','行政法','公司法','保險法','證�
 function hl(t){let h=esc(t);h=h.replace(/((?:民國)?\d{2,4}年(?:\d{1,2}月)?(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|(?:翌|當|同|隔)日)/g,'<span class="tm">$1</span>').replace(/((?:新臺幣|新台幣)?\s*\d[\d,]*(?:\.\d+)?\s*(?:萬|億|千)?\s*元|\d+(?:\.\d+)?\s*%)/g,'<span class="am">$1</span>').replace(/(?<![自知利異])([甲乙丙丁戊己庚])(?![方說案])/g,'<b class="ppl">$1</b>');return h}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[【】→§]/g,' '));u.lang='zh-TW';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
 VIEWS.shenti=async()=>{const L=await sh();
-  if(!L)return frame('審題',`<div class="empty" style="padding-top:40px">審題庫是加密的（題目與解析有版權）。<br>用你的專屬連結打開一次就會解鎖。</div>`,{big:true});
+  if(!L)return frame('審題',`<div class="empty" style="padding-top:40px">審題庫是加密的（題目與解析有版權）。<br>輸入解鎖碼一次就會解鎖。<br><button data-unlock style="margin-top:14px;background:#2f6bff;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;border:0;font-size:15px">輸入解鎖碼</button></div>`,{big:true});
   const cnt=s=>L.qs.filter(q=>q.s===s).length;
   return frame('審題',`<div class="sub">題目太長、讀完一句抓不到重點？這裡每一句底下直接寫它藏的爭點。</div>
    <div class="sec"><h2>貼一題新題目</h2><small>逐句比對你的審題庫</small></div>
