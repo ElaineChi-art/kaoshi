@@ -4,3 +4,4 @@ docs/data/sh.json
 build/reflex.json
 tools/node_modules/
 docs/data/sh_emb.json
+build/sem_eval/.venv/

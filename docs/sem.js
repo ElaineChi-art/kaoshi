@@ -36,5 +36,48 @@
     for (const [s, i] of sc) { const it = L.it[i]; if (seen.has(it.lab)) continue; seen.add(it.lab); out.push({ it, q: L.qs[it.q], score: s }); if (out.length >= k) break; }
     return out;
   }
-  G.SEM = { init, embed, laws, bank, SUBJ_LAW, ready: () => !!ext };
+  // ── 綜合排序（本機評估：刑法、刑訴、公司法、保險法、證交法 872 句，前 5 名含正確條文 35.6% → 56.7%）──
+  //    條文原文語意 ＋ 0.5×相似考古題引用的條文 ＋ 0.3×關鍵字（二字詞 BM25）＋ 0.3×審題庫相似句標的條文
+  let QV = null, QI = null;
+  async function loadQ() { if (QV) return; const [b, j] = await Promise.all([fetch('data/emb_q.bin').then(r => r.arrayBuffer()), fetch('data/emb_q.json').then(r => r.json())]); QV = new Int8Array(b); QI = j; }
+  const bigr = s => { const t = String(s).replace(/[^\p{L}\p{N}]/gu, ''); const o = []; for (let i = 0; i < t.length - 1; i++) o.push(t.slice(i, i + 2)); return o; };
+  const BM = new Map();
+  function bmIndex(ids, lawsData) {
+    const key = ids.join(','); if (BM.has(key)) return BM.get(key);
+    const docs = [], df = new Map();
+    for (const L of lawsData) for (const [art, txt] of Object.entries(L.arts)) {
+      const g = new Map(); for (const w of bigr(txt)) g.set(w, (g.get(w) || 0) + 1);
+      g.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)); docs.push({ law: L.id, art, g, n: bigr(txt).length });
+    }
+    const N = docs.length, avg = docs.reduce((a, d) => a + d.n, 0) / (N || 1);
+    const out = { docs, idf: w => Math.log(1 + (N - (df.get(w) || 0) + 0.5) / ((df.get(w) || 0) + 0.5)), avg };
+    BM.set(key, out); return out;
+  }
+  async function rank(v, text, subjs, opt) {
+    await loadQ();
+    const ss = subjs && subjs.length ? subjs : Object.keys(SUBJ_LAW);
+    const ids = [...new Set(ss.flatMap(s => SUBJ_LAW[s] || []))];
+    const lawsData = await Promise.all(ids.map(async id => ({ id, arts: (await opt.law(id)).arts })));
+    const sc = new Map(), K = (l, a) => l + '|' + a;
+    const { idx, dim, scale } = LI;
+    for (let r = 0; r < idx.length; r++) if (ids.includes(idx[r][0])) sc.set(K(idx[r][0], idx[r][1]), { law: idx[r][0], art: idx[r][1], s: dotI8(v, LV, r, dim, scale), q: 0, b: 0, nb: 0 });
+    for (let r = 0; r < QI.idx.length; r++) { const x = sc.get(K(QI.idx[r][0], QI.idx[r][1])); if (x) x.q = Math.max(x.q, dotI8(v, QV, r, QI.dim, QI.scale)); }
+    const bi = bmIndex(ids, lawsData), qg = bigr(norm(text)); let bmax = 0;
+    for (const d of bi.docs) { let s = 0; for (const w of qg) { const f = d.g.get(w); if (f) s += bi.idf(w) * f * 2.5 / (f + 1.5 * (0.25 + 0.75 * d.n / bi.avg)); } const x = sc.get(K(d.law, d.art)); if (x) { x.b = s; bmax = Math.max(bmax, s); } }
+    const L = opt.lib;
+    if (L && L.emb) {
+      if (!BV) BV = L.emb.map(b => { const s = atob(b); const a = new Int8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = (s.charCodeAt(i) << 24) >> 24; return a; });
+      const nb = [];
+      L.it.forEach((it, i) => { if (it.ask || it.q === opt.skipQ) return; let s = 0; const a = BV[i]; for (let d = 0; d < a.length; d++) s += v[d] * a[d]; nb.push([s * LI.scale, i]); });
+      nb.sort((a, b) => b[0] - a[0]);
+      for (const [s, i] of nb.slice(0, 30)) {
+        const it = L.it[i], lid = (SUBJ_LAW[L.qs[it.q].s] || [])[0]; if (!lid || s <= 0.5) continue;
+        for (const m of (it.z + ' ' + (it.lab || '')).matchAll(/§\s*(\d+(?:-\d+)?)/g)) { const x = sc.get(K(lid, m[1])); if (x) x.nb += s - 0.5; }
+      }
+    }
+    let nmax = 0; sc.forEach(x => { nmax = Math.max(nmax, x.nb); });
+    const all = [...sc.values()].map(x => ({ law: x.law, art: x.art, score: x.s, total: x.s + 0.5 * x.q + 0.3 * (bmax ? x.b / bmax : 0) + 0.3 * (nmax ? x.nb / nmax : 0), why: [x.q > 0.6 ? '考古題' : '', bmax && x.b / bmax > 0.5 ? '關鍵字' : '', nmax && x.nb / nmax > 0.3 ? '審題庫' : ''].filter(Boolean) }));
+    all.sort((a, b) => b.total - a.total); return all.slice(0, opt.k || 5);
+  }
+  G.SEM = { init, embed, laws, bank, rank, SUBJ_LAW, ready: () => !!ext };
 })(window);

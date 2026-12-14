@@ -421,7 +421,7 @@ VIEWS.shnew=async({text,subj})=>{const E=await eng();const sents=E.split(text);l
      ${m.map(x=>`<div class="zn ${x.conf>=2?'':'c1'}">${esc(x.it.z)}<small>${x.conf>=2?'很像':'有點像'}：${esc(x.q.s)}・${esc(x.q.src)}「${esc(x.q.t)}」第 ${x.it.j+1} 句${x.hits.length?`　<span class="why">因為都有「${esc([...new Set(x.hits)].join('、'))}」</span>`:''}</small></div>`).join('')}</div>`}).join('');
   return frame('審題結果',`<div class="sub" style="padding-top:4px">${sents.length} 句，其中 ${hit} 句在你的審題庫裡找到相似的爭點。<br>紫色＝很像，橘色＝有點像，請自己判斷是否適用；沒有標的句子代表題庫裡還沒有類似的拆解，<b>不代表沒有爭點</b>。</div>
    <div class="semst" id="semst">正在載入語意模型（第一次約 24MB，之後存在手機）…</div>
-   <div class="card">${rows}</div><div class="src">比對只用你的審題庫原文與全國法規資料庫條文原文，不由 AI 生成法律意見。<br>「相關條文」是語意比對：用你的 1,485 句審題庫實測，列出的前 5 條裡含正確條文的比例約 33%（刑法、刑訴、公司法、保險法、證交法 871 句），是幫你找方向，不是答案。</div>`)};
+   <div class="card">${rows}</div><div class="src">比對只用你的審題庫原文與全國法規資料庫條文原文，不由 AI 生成法律意見。<br>「可能相關條文」綜合四種線索：條文原文、相似的考古題引用了哪些條文、關鍵字、你審題庫裡相似句子標的條文。用你的審題庫實測（刑法、刑訴、公司法、保險法、證交法 872 句，每次都排除同一題），列出的前 5 條裡含正確條文的比例約 57%（只看條文原文時約 36%），是幫你找方向，不是答案。</div>`)};
 AFTER.shnew=async({text,subj})=>{runSem(text,subj);$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
 
 async function runSem(text,subj){const st=$('#semst');try{
@@ -429,9 +429,9 @@ async function runSem(text,subj){const st=$('#semst');try{
   await SEM.init(p=>{if(st)st.textContent=`下載語意模型 ${p}%（只有第一次）`});const E=await eng();const sents=E.split(text);
   if(st)st.textContent='比對中…';const V=await SEM.embed(sents);let nl=0;
   for(let j=0;j<sents.length;j++){const box=$(`[data-sem="${j}"]`);if(!box)return;if(box.dataset.ask==='1')continue;
-    const ls=SEM.laws(V[j],subj,5);
+    const ls=await SEM.rank(V[j],sents[j],subj,{law,lib:await sh(),k:5});
     const items=await Promise.all(ls.map(async x=>{const j2=await law(x.law);return {...x,name:j2.name,t:j2.arts[x.art]||''}}));nl++;
-    box.innerHTML=`<details class="lw"><summary>📘 可能相關條文：${items.slice(0,3).map(x=>`${esc(x.name.replace('中華民國',''))} §${esc(x.art)}`).join('、')}…</summary>${items.map(x=>`<div class="lwi"><b>${esc(x.name)} 第 ${esc(x.art)} 條</b><span class="sc">相似 ${Math.round(x.score*100)}%</span><div>${esc(x.t)}</div></div>`).join('')}</details>`}
+    box.innerHTML=`<details class="lw"><summary>📘 可能相關條文：${items.slice(0,3).map(x=>`${esc(x.name.replace('中華民國',''))} §${esc(x.art)}`).join('、')}…</summary>${items.map(x=>`<div class="lwi"><b>${esc(x.name)} 第 ${esc(x.art)} 條</b><span class="sc">${x.why&&x.why.length?'依據：條文＋'+x.why.join('＋'):'依據：條文文字'}</span><div>${esc(x.t)}</div></div>`).join('')}</details>`}
   if(st)st.textContent=`已用語意模型比對 ${nl} 句：每句附可能相關條文（點開看原文）`}catch(e){if(st)st.textContent='語意模型載入失敗（'+e.message+'），先只顯示關鍵字比對結果'}}
 /* ── 錯題本 ── */
 VIEWS.wrong=async()=>{const Q=await qs();const R=LS.get('rec',{});const ws=Object.entries(R).filter(([k,r])=>r.w>0&&Q[k]).sort((a,b)=>(b[1].lw||0)-(a[1].lw||0));
