@@ -332,7 +332,7 @@ async function decMM(f='mm.enc'){const k=LS.get('mmk',null);if(!k)return false;
   const b64=k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4);const kb=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   const r=await fetch('data/'+f,{cache:'no-cache'});if(!r.ok)return false;const buf=new Uint8Array(await r.arrayBuffer());
   const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
-  let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12))}catch(e){LS.set('mmk',null);return false}
+  let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12))}catch(e){if(navigator.onLine)LS.set('mmk',null);return false}   // 只有連網拿到最新檔仍解不開，才判定鑰匙錯
   const txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
 let MM;async function mm(){if(MM===undefined){try{MM=await getJSON('data/mm.json')}catch(e){try{MM=await decMM()}catch(e2){MM=false}}}return MM}
 const LAWBYID=id=>SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.id===id);
