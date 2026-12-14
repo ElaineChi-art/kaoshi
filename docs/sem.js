@@ -53,11 +53,22 @@
     const out = { docs, idf: w => Math.log(1 + (N - (df.get(w) || 0) + 0.5) / ((df.get(w) || 0) + 0.5)), avg };
     BM.set(key, out); return out;
   }
+  // ── 重排序（《用機器學習掌握人工智慧》交叉驗證＋羅吉斯迴歸＋TF-IDF；以題分組 5 折樣本外：前 5 名 56.4% → 63.4%）──
+  const RW = { features: ['s_law', 's_q', 's_bm', 's_nb', 's_tq_char', 's_tl_char'], weights: [-1.587612, 0.74483, 1.541818, 5.673886, 18.593384, 18.931864] };
+  let QS = null; const RX = new Map();
+  async function loadQS() { if (!QS) QS = await fetch('data/qs.json').then(r => r.json()); }
+  function rIndex(L) {
+    if (!RX.has(L.id)) { const qt = [];
+      for (const q of Object.values(QS)) for (const [ln, a] of (q.law || [])) if (ln === L.name && L.arts[a] !== undefined)
+        qt.push([a, norm(q.st + ' ' + (q.o || []).join(' ') + ' ' + ((q.note || {}).concept || ''))]);
+      RX.set(L.id, G.RERANK.index(L.arts, qt)); }
+    return RX.get(L.id);
+  }
   async function rank(v, text, subjs, opt) {
     await loadQ();
     const ss = subjs && subjs.length ? subjs : Object.keys(SUBJ_LAW);
     const ids = [...new Set(ss.flatMap(s => SUBJ_LAW[s] || []))];
-    const lawsData = await Promise.all(ids.map(async id => ({ id, arts: (await opt.law(id)).arts })));
+    const lawsData = await Promise.all(ids.map(async id => { const lw = await opt.law(id); return { id, name: lw.name, arts: lw.arts }; }));
     const sc = new Map(), K = (l, a) => l + '|' + a;
     const { idx, dim, scale } = LI;
     for (let r = 0; r < idx.length; r++) if (ids.includes(idx[r][0])) sc.set(K(idx[r][0], idx[r][1]), { law: idx[r][0], art: idx[r][1], s: dotI8(v, LV, r, dim, scale), q: 0, b: 0, nb: 0 });
@@ -76,7 +87,12 @@
       }
     }
     let nmax = 0; sc.forEach(x => { nmax = Math.max(nmax, x.nb); });
-    const all = [...sc.values()].map(x => ({ law: x.law, art: x.art, score: x.s, total: x.s + 0.5 * x.q + 0.3 * (bmax ? x.b / bmax : 0) + 0.3 * (nmax ? x.nb / nmax : 0), why: [x.q > 0.6 ? '考古題' : '', bmax && x.b / bmax > 0.5 ? '關鍵字' : '', nmax && x.nb / nmax > 0.3 ? '審題庫' : ''].filter(Boolean) }));
+    let F = null;
+    if (G.RERANK) { try { await loadQS(); F = new Map(lawsData.map(L => [L.id, rIndex(L).feats(norm(text))])); } catch (e) { F = null; } }
+    const tot = x => { const bm = bmax ? x.b / bmax : 0, nb = nmax ? x.nb / nmax : 0;
+      if (!F) return x.s + 0.5 * x.q + 0.3 * bm + 0.3 * nb;
+      const f = F.get(x.law); return G.RERANK.score(RW, { s_law: x.s, s_q: x.q, s_bm: bm, s_nb: nb, s_tl_char: f.tl.get(x.art) || 0, s_tq_char: f.tq.get(x.art) || 0 }); };
+    const all = [...sc.values()].map(x => ({ law: x.law, art: x.art, score: x.s, total: tot(x), why: [x.q > 0.6 ? '考古題' : '', bmax && x.b / bmax > 0.5 ? '關鍵字' : '', nmax && x.nb / nmax > 0.3 ? '審題庫' : ''].filter(Boolean) }));
     all.sort((a, b) => b.total - a.total); return all.slice(0, opt.k || 5);
   }
   G.SEM = { init, embed, laws, bank, rank, SUBJ_LAW, ready: () => !!ext };

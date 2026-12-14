@@ -439,6 +439,7 @@ VIEWS.shnew=async({text,subj})=>{const E=await eng();const sents=E.split(text);l
 AFTER.shnew=async({text,subj})=>{$$('.el').forEach(b=>b.onclick=()=>elOpen(b));runSem(text,subj);$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
 
 async function runSem(text,subj){const st=$('#semst');try{
+  if(!window.RERANK)await new Promise(ok=>{const t=document.createElement('script');t.src='rerank.js';t.onload=ok;t.onerror=ok;document.head.appendChild(t)});
   if(!window.SEM)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='sem.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   await SEM.init(p=>{if(st)st.textContent=`下載語意模型 ${p}%（只有第一次）`});const E=await eng();const sents=E.split(text);
   if(st)st.textContent='比對中…';const V=await SEM.embed(sents);let nl=0;
