@@ -118,6 +118,11 @@ body.quiz .tabbar{display:none}
 .sn{padding:12px 16px;border-top:.5px solid var(--sep)}.sn:first-child{border-top:0}
 .sn .st{font-size:16.5px;line-height:1.7}
 .sn .st b.ppl{color:var(--acc)}.sn .st .tm{color:#c2410c;font-weight:700}.sn .st .am{color:#15803d;font-weight:700}
+.sn .st.has-el{line-height:2.45}
+.sn .st .el{position:relative;display:inline;text-decoration:underline wavy #e5484d;text-decoration-thickness:1.5px;text-underline-offset:5px;cursor:pointer}
+.sn .st .el::after{content:attr(data-t);position:absolute;left:0;top:100%;margin-top:7px;white-space:nowrap;font:400 12.5px/1 "LXGW WenKai TC","Kaiti TC","STKaiti",serif;color:#e5484d;pointer-events:none}
+.eln{margin:6px 0 2px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,#e5484d 8%,transparent);border-left:3px solid #e5484d;font-size:14.5px;line-height:1.65}
+.eln small{display:block;color:var(--lab2);font-size:12px;margin-top:4px}.eln .ela{margin-top:6px;font-size:13.5px;color:var(--lab2)}.eln .ela b{display:block;color:var(--lab)}
 .sn .no{font-size:12px;color:var(--lab3);font-weight:800;margin-right:4px}
 .zn{margin-top:8px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,#5e35b1 9%,transparent);border-left:3px solid #7e57c2;font-size:14.5px;line-height:1.65}
 .zn.hid{background:var(--fill);border-color:var(--lab3);color:var(--lab3);cursor:pointer;text-align:center;font-weight:700}
@@ -375,8 +380,16 @@ AFTER.mmunit=async({s,num})=>{const M=await mm();const u=M.units.find(x=>x.s===s
 
 /* ── 申論審題：她的審題庫（6 科 562 題，每句手工拆好的爭點）＋貼新題目自動比對 ── */
 let SH,ENG;async function sh(){if(SH===undefined){try{SH=await getJSON('data/sh.json')}catch(e){try{SH=await decMM('sh.enc')}catch(e2){SH=false}}}return SH}
-async function eng(){if(!ENG){const L=await sh();if(!L)return null;if(!window.ShentiEngine)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='shenti.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});ENG=new ShentiEngine(L)}return ENG}
+async function eng(){if(!ENG){const L=await sh();if(!L)return null;if(!window.ShentiEngine)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='shenti.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});if(!window.elemMarks)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='elem.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});ENG=new ShentiEngine(L)}return ENG}
 const SHS=['刑法','刑事訴訟法','行政法','公司法','保險法','證券交易法'];
+const SUBJMAP={'刑法':1,'刑事訴訟法':1,'公司法':1,'保險法':1,'證券交易法':1};
+window.__EL={};
+function elHL(t,subj,key){if(!window.elemMarks)return hl(t);const sj=(subj||[]).filter(x=>SUBJMAP[x]);const ms=elemMarks(t,sj.length?sj:null);__EL[key]=ms;if(!ms.length)return hl(t);
+  let h='',p=0;ms.forEach((m,i)=>{h+=hl(t.slice(p,m.a))+`<span class="el" data-el="${key}:${i}" data-t="${esc(m.tag)}${m.art?' §'+esc(m.art):''}">${hl(t.slice(m.a,m.b))}</span>`;p=m.b});return h+hl(t.slice(p))}
+async function elOpen(b){const [key,i]=b.dataset.el.split(':');const m=__EL[key][+i];const host=b.closest('.sn');const old=host.querySelector('.eln[data-k="'+b.dataset.el+'"]');if(old){old.outerHTML='';return}
+  let at='';if(m.art&&window.ELEM_LAW&&ELEM_LAW[m.law]){try{const j=await law(ELEM_LAW[m.law]);at=j.arts[m.art]||''}catch(e){}}
+  const d=document.createElement('div');d.className='eln';d.dataset.k=b.dataset.el;d.innerHTML=`<b>✍️ ${esc(m.tag)}</b>　${esc(m.note)}${at?`<div class="ela"><b>${esc(m.law)} 第 ${esc(m.art)} 條</b>${esc(at)}</div>`:''}<small>這是「看到這個事實，要檢查哪個要件」的提示，是否成立要你依題目判斷。</small>`;
+  host.querySelector('.st').after(d)}
 function hl(t){let h=esc(t);h=h.replace(/((?:民國)?\d{2,4}年(?:\d{1,2}月)?(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|(?:翌|當|同|隔)日)/g,'<span class="tm">$1</span>').replace(/((?:新臺幣|新台幣)?\s*\d[\d,]*(?:\.\d+)?\s*(?:萬|億|千)?\s*元|\d+(?:\.\d+)?\s*%)/g,'<span class="am">$1</span>').replace(/(?<![自知利異])([甲乙丙丁戊己庚])(?![方說案])/g,'<b class="ppl">$1</b>');return h}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[【】→§]/g,' '));u.lang='zh-TW';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
 VIEWS.shenti=async()=>{const L=await sh();
@@ -400,14 +413,15 @@ VIEWS.shlist=async(subj)=>{const L=await sh();const done=LS.get('shDone',{});
   return frame(subj,`<div class="card">${items.map(([q,i])=>`<button class="row" data-shq="${i}"><span class="t"><b style="font-size:15px">${esc(q.t)}</b><small>${esc(q.src)}・${q.sents.length} 句</small></span>${done[i]?'<span class="pill ok">練過</span>':''}${CHEV}</button>`).join('')}</div>`)};
 AFTER.shlist=()=>$$('[data-shq]').forEach(b=>b.onclick=()=>go('shq',+b.dataset.shq));
 VIEWS.shq=async(qi)=>{const L=await sh();const q=L.qs[qi];const zs={};L.it.filter(x=>x.q===qi).forEach(x=>zs[x.j]=x.z);
-  const show=LS.get('shShow',false);
+  const show=LS.get('shShow',false);const elOn=LS.get('elOn',true);if(elOn)await eng();
   return frame(q.t,`<div class="sub" style="padding-top:4px">${esc(q.s)}・${esc(q.src)}</div>
    <div class="seg"><button id="zHide" class="${show?'':'on'}">先自己想</button><button id="zShow" class="${show?'on':''}">全部攤開</button></div>
-   <div class="card">${q.sents.map((t,j)=>`<div class="sn"><button class="spk" data-say="${j}">🔊</button><div class="st"><span class="no">${j+1}</span>${hl(t)}</div>${zs[j]?`<div class="zn ${show?'':'hid'}" data-z="${j}">${show?esc(zs[j]):'點一下看這句藏的爭點'}</div>`:''}</div>`).join('')}</div>
+   <div class="hintbar" style="margin:0 16px 8px"><button id="elT" class="${elOn?'on':''}">✍️ 要件筆記</button></div>
+   <div class="card">${q.sents.map((t,j)=>{const eh=elOn?elHL(t,[q.s],'q'+j):hl(t);return `<div class="sn"><button class="spk" data-say="${j}">🔊</button><div class="st${elOn&&__EL['q'+j]&&__EL['q'+j].length?' has-el':''}"><span class="no">${j+1}</span>${eh}</div>${zs[j]?`<div class="zn ${show?'':'hid'}" data-z="${j}">${show?esc(zs[j]):'點一下看這句藏的爭點'}</div>`:''}</div>`}).join('')}</div>
    ${q.arch?`<div class="sec"><h2>📐 解題架構</h2></div><div class="card pad"><div class="zn ${show?'':'hid'}" id="arch" style="margin:0">${show?`<div class="arch">${esc(q.arch)}</div>`:'想好架構再點開'}</div></div>`:''}
    <button class="cta ghost" id="shDone">我練完這題了</button>`)};
 AFTER.shq=async(qi)=>{const L=await sh();const q=L.qs[qi];const zs={};L.it.filter(x=>x.q===qi).forEach(x=>zs[x.j]=x.z);
-  $('#zHide').onclick=()=>{LS.set('shShow',false);render()};$('#zShow').onclick=()=>{LS.set('shShow',true);render()};
+  $('#zHide').onclick=()=>{LS.set('shShow',false);render()};$('#elT').onclick=()=>{LS.set('elOn',!LS.get('elOn',true));render()};$$('.el').forEach(b=>b.onclick=()=>elOpen(b));$('#zShow').onclick=()=>{LS.set('shShow',true);render()};
   $$('.zn.hid[data-z]').forEach(d=>d.onclick=()=>{d.classList.remove('hid');d.textContent=zs[d.dataset.z];speak(zs[d.dataset.z])});
   const a=$('#arch.hid');if(a)a.onclick=()=>{a.classList.remove('hid');a.innerHTML=`<div class="arch">${esc(q.arch)}</div>`};
   $$('[data-say]').forEach(b=>b.onclick=()=>{const j=+b.dataset.say;speak(q.sents[j]+(zs[j]&&!$('.zn.hid[data-z="'+j+'"]')?'。'+zs[j]:''))});
@@ -415,14 +429,14 @@ AFTER.shq=async(qi)=>{const L=await sh();const q=L.qs[qi];const zs={};L.it.filte
 VIEWS.shnew=async({text,subj})=>{const E=await eng();const sents=E.split(text);let hit=0;
   const rows=sents.map((t,j)=>{const f=E.facts(t);const ask=E.isAsk(t);const m=ask?[]:E.match(t,{subj});if(m.length)hit++;
     const fx=[...f.P.map(x=>'👤 '+x),...f.T.map(x=>'⏱ '+x),...f.M.map(x=>'💰 '+x)];
-    return `<div class="sn"><button class="spk" data-say2="${j}">🔊</button><div class="st"><span class="no">${j+1}</span>${hl(t)}</div>${fx.length?`<div class="fx">${fx.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+    const eh=elHL(t,subj,'n'+j);return `<div class="sn"><button class="spk" data-say2="${j}">🔊</button><div class="st${__EL['n'+j]&&__EL['n'+j].length?' has-el':''}"><span class="no">${j+1}</span>${eh}</div>${fx.length?`<div class="fx">${fx.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
      ${ask?`<div class="ask">❓ 這句是「問什麼」：先把題目要你回答的對象、身分、責任種類圈出來，答案要逐一回應。</div>`:''}
      <div class="sem" data-sem="${j}" data-ask="${ask?1:0}" data-kw="${m.length}"></div>
      ${m.map(x=>`<div class="zn ${x.conf>=2?'':'c1'}">${esc(x.it.z)}<small>${x.conf>=2?'很像':'有點像'}：${esc(x.q.s)}・${esc(x.q.src)}「${esc(x.q.t)}」第 ${x.it.j+1} 句${x.hits.length?`　<span class="why">因為都有「${esc([...new Set(x.hits)].join('、'))}」</span>`:''}</small></div>`).join('')}</div>`}).join('');
   return frame('審題結果',`<div class="sub" style="padding-top:4px">${sents.length} 句，其中 ${hit} 句在你的審題庫裡找到相似的爭點。<br>紫色＝很像，橘色＝有點像，請自己判斷是否適用；沒有標的句子代表題庫裡還沒有類似的拆解，<b>不代表沒有爭點</b>。</div>
    <div class="semst" id="semst">正在載入語意模型（第一次約 24MB，之後存在手機）…</div>
    <div class="card">${rows}</div><div class="src">比對只用你的審題庫原文與全國法規資料庫條文原文，不由 AI 生成法律意見。<br>「可能相關條文」綜合四種線索：條文原文、相似的考古題引用了哪些條文、關鍵字、你審題庫裡相似句子標的條文。用你的審題庫實測（刑法、刑訴、公司法、保險法、證交法 872 句，每次都排除同一題），列出的前 5 條裡含正確條文的比例約 57%（只看條文原文時約 36%），是幫你找方向，不是答案。</div>`)};
-AFTER.shnew=async({text,subj})=>{runSem(text,subj);$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
+AFTER.shnew=async({text,subj})=>{$$('.el').forEach(b=>b.onclick=()=>elOpen(b));runSem(text,subj);$$('[data-say2]').forEach(b=>b.onclick=async()=>{const E=await eng();speak(E.split(text)[+b.dataset.say2])})};
 
 async function runSem(text,subj){const st=$('#semst');try{
   if(!window.SEM)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='sem.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
