@@ -224,7 +224,7 @@ const toast=(t,ms=1800)=>{const e=$('#toast');e.textContent=t;e.classList.add('o
 const CHEV='<svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const SHORT={'中華民國刑法':'刑法','中華民國憲法':'憲法','中華民國憲法增修條文':'增修條文','民事訴訟法':'民訴','刑事訴訟法':'刑訴','證券交易法':'證交法','涉外民事法律適用法':'涉民法'};
 const sn=n=>SHORT[n]||n;
-let SUBJ=null,QS=null;const LAWC={};
+let SUBJ=null,QS=null;const LAWC={};const YR=()=>SUBJ&&SUBJ.years?`${SUBJ.years[0]}–${SUBJ.years[SUBJ.years.length-1]}`:'109–114';
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function law(id){return LAWC[id]||(LAWC[id]=await getJSON('data/law_'+id+'.json'))}
 async function qs(){return QS||(QS=await getJSON('data/qs.json'))}
@@ -265,12 +265,12 @@ VIEWS.home=async()=>{const [Q]=await Promise.all([qs(),...SUBJ.subjects.map(s=>s
   const picks=[];for(const s of SUBJ.subjects){for(const L of s.laws.slice(0,1)){if(!L.n)continue;const lw=await law(L.id);
       const walk=(n,path)=>{if(n.c.length&&path.length<2){n.c.forEach(c=>walk(c,[...path,c.t]))}else{const ks=nodeKeys(lw,n);if(ks.length>=6){const m=mastery(ks)||0;picks.push({s:s.s,id:L.id,path,t:n.t,n:ks.length,m,score:ks.length*(1-m)})}}};walk(lw.tree,[])}}
   picks.sort((a,b)=>b.score-a.score);
-  return frame('今天',`<div class="sub">109–114 年司律一試 ${SUBJ.nq} 題 × 全國法規資料庫官方架構。先看清楚整個架構，再一個點一個點刷到穩固。</div>
+  return frame('今天',`<div class="sub">${YR()} 年司律一試 ${SUBJ.nq} 題 × 全國法規資料庫官方架構。先看清楚整個架構，再一個點一個點刷到穩固。</div>
   <div class="stats"><div class="stat"><b>${today}</b><small>今天做了幾題</small></div><div class="stat"><b>${due.length}</b><small>今天該複習</small></div><div class="stat"><b>${solid}</b><small>已穩固（共 ${done} 題做過）</small></div></div>
   ${due.length?`<button class="cta" id="doDue">複習今天到期的 ${due.length} 題</button>`:''}
   <div class="sec"><h2>建議先練</h2><small>考得多 × 你還不熟</small></div>
   <div class="card">${picks.slice(0,6).map(p=>`<button class="row" data-pick="${esc(p.id)}|${esc(p.path.join('>'))}">${ring(p.m)}<span class="t"><b>${esc(p.s)}・${esc(p.t.replace(/\s+/g,''))}</b><small>${esc(p.path.slice(0,-1).join('・').replace(/\s+/g,''))}${p.path.length>1?'・':''}考過 ${p.n} 題</small></span>${CHEV}</button>`).join('')}</div>
-  <div class="src">考題：考選部司律一試 109–114 年（公開試題）・法條：全國法規資料庫 ${esc(SUBJ.upd||'')} 版・詳解為整理筆記，請以法條原文為準</div>`,{big:true})};
+  <div class="src">考題：考選部司律一試 ${YR()} 年（公開試題）・法條：全國法規資料庫 ${esc(SUBJ.upd||'')} 版・詳解為整理筆記，請以法條原文為準</div>`,{big:true})};
 AFTER.home=()=>{const d=$('#doDue');if(d)d.onclick=async()=>{const Q=await qs();const R=LS.get('rec',{});const ks=Object.entries(R).filter(([k,r])=>r.d<=Date.now()&&Q[k]).map(([k])=>k);go('quiz',{title:'今天的複習',keys:ks})};
   $$('[data-pick]').forEach(b=>b.onclick=()=>{const [id,p]=b.dataset.pick.split('|');go('node',{id,path:p?p.split('>'):[]})})};
 
@@ -281,7 +281,7 @@ VIEWS.map=async()=>{let h='';await Promise.all([mm(),...SUBJ.subjects.flatMap(s=
   const oh=Object.entries(other).map(([sec,ks])=>`<button class="row" data-oth="${esc(sec)}">${ring(mastery(ks))}<span class="t"><b>${esc(sec)}・其他考題</b><small>${ks.length} 題（大法官解釋、國際公法、法學英文、觀念題等）</small></span>${CHEV}</button>`).join('');
   const M=await mm();let mh='';
   if(M){mh=`<div class="sec"><h2>我的心智圖</h2><small>你拍的書，接上條文和考題</small></div><div class="card">${MMS.map(n=>{const us=M.units.filter(u=>u.s===n);if(!us.length)return '';const ks=[...new Set(us.flatMap(u=>u.qs))];return `<button class="row" data-mms="${esc(n)}">${ring(mastery(ks))}<span class="t"><b>${esc(n)}</b><small>${us.length} 個單元・對到 ${ks.length} 題</small></span>${CHEV}</button>`}).join('')}</div>`}
-  return frame('知識地圖',`<div class="sub">每一科照官方法典的編、章、節排開。橘色條＝109–114 年考過幾題，圓圈＝你的熟練度。</div>${mh}<div class="sec"><h2>官方法典架構</h2><small>全國法規資料庫</small></div><div class="card">${h}</div>
+  return frame('知識地圖',`<div class="sub">每一科照官方法典的編、章、節排開。橘色條＝${YR()} 年考過幾題，圓圈＝你的熟練度。</div>${mh}<div class="sec"><h2>官方法典架構</h2><small>全國法規資料庫</small></div><div class="card">${h}</div>
   ${M?'':`<div class="card pad" style="text-align:center"><div style="font-size:14px;color:var(--lab2)">你的心智圖與審題庫是加密的，輸入解鎖碼即可在這支手機打開。</div><button data-unlock style="margin-top:14px;background:#2f6bff;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;border:0;font-size:15px">輸入解鎖碼</button></div>`}
   <div class="sec"><h2>其他考題</h2><small>沒有引用單一法條</small></div><div class="card">${oh}</div>`,{big:true})};
 AFTER.map=()=>{$$('[data-mms]').forEach(b=>b.onclick=()=>go('mmsubj',b.dataset.mms));$$('[data-subj]').forEach(b=>b.onclick=()=>go('subj',b.dataset.subj));$$('[data-oth]').forEach(b=>b.onclick=async()=>{const Q=await qs();go('quiz',{title:b.dataset.oth+'・其他考題',keys:Object.keys(Q).filter(k=>!Q[k].law.length&&Q[k].sec===b.dataset.oth)})})};
@@ -435,7 +435,7 @@ VIEWS.mmunit=async({s,num})=>{const M=await mm();const u=M.units.find(x=>x.s===s
    ${u.qs.length?`<button class="cta" id="drill">刷這單元的 ${u.qs.length} 題</button>`:''}
    <div class="seg"><button id="openAll" class="on">全部展開</button><button id="closeAll">只看大綱</button></div>
    <div class="card mm">${body}</div>
-   <div class="src">點條文標籤看原文；橘色＝109–114 年考過。內容來自你的心智圖書（只在本機）。</div>`)};
+   <div class="src">點條文標籤看原文；橘色＝${YR()} 年考過。內容來自你的心智圖書（只在本機）。</div>`)};
 AFTER.mmunit=async({s,num})=>{const M=await mm();const u=M.units.find(x=>x.s===s&&x.num===num);
   const d=$('#drill');if(d)d.onclick=()=>go('quiz',{title:u.t,keys:u.qs});
   $$('.mm h3.m2').forEach(h=>h.onclick=()=>h.parentNode.classList.toggle('open'));

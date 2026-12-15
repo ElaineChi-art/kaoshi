@@ -1,4 +1,4 @@
-"""一試知識地圖資料：官方法規架構(全國法規資料庫) × 109–114 一試考古題 × 題目引用法條。
+"""一試知識地圖資料：官方法規架構(全國法規資料庫) × 107–115 一試考古題（考選部公開試題） × 題目引用法條。
 輸出 site/data/：subjects.json、law_<id>.json（架構樹＋全文＋每條考過的題）、qs.json（題目＋詳解＋關係圖）。"""
 import json, re, os, subprocess, hashlib
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -7,6 +7,11 @@ def loadjs(fn, var):
     out=subprocess.check_output(['node','-e',f'global.window={{}};require("{J}/{fn}");process.stdout.write(JSON.stringify(window.{var}))'])
     return json.loads(out)
 Q=loadjs('data.js','QUESTIONS'); QA=loadjs('laws.js','QARTS'); QR=loadjs('laws.js','QREF'); N=loadjs('notes.js','NOTES'); D=loadjs('diagrams.js','DIAG')
+# 新增年度（107、108、115）：考選部原卷解析＋自撰詳解（~/Projects/yishi-content/src，私有）
+import sys as _sx; _sx.path.insert(0,os.path.expanduser('~/Projects/yishi-content/src/tools'))
+from extra import load_extra
+_X=load_extra(); Q=Q+_X['Q']; QA={**QA,**_X['QA']}; QR={**QR,**_X['QR']}; N={**N,**_X['N']}
+YEARS=sorted({q['year'] for q in Q})
 LAWDB={l['LawName']:l for l in json.load(open(os.path.join(ROOT,'build','ChLaw.json'),encoding='utf-8-sig'))['Laws']}
 ALIAS={'刑法':'中華民國刑法'}
 # 一試科目 → 法規（依考試範圍；國際公法、法學英文無單一法典）
@@ -60,7 +65,7 @@ for q in Q:
     k=qkey(q); qs[k]={'y':q['year'],'sec':q['section'],'sub':q['subject'],'no':q['num'],'st':q['stem'],'o':[re.sub(r'^[\ue000-\uf8ff\s]+','',x) for x in q['options']],'a':q['ansIndex'],
         'law':[[ALIAS.get(l,l),no] for l,no in QA.get(k,[])],'ref':QR.get(k,[]),'note':N.get(k),'dg':D.get(k)}
 json.dump(qs,open(os.path.join(ROOT,'docs','data','qs.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-json.dump({'subjects':subjects,'upd':json.load(open(os.path.join(ROOT,'build','ChLaw.json'),encoding='utf-8-sig'))['UpdateDate'],'nq':len(Q)},open(os.path.join(ROOT,'docs','data','subjects.json'),'w',encoding='utf-8'),ensure_ascii=False)
+json.dump({'subjects':subjects,'upd':json.load(open(os.path.join(ROOT,'build','ChLaw.json'),encoding='utf-8-sig'))['UpdateDate'],'nq':len(Q),'years':YEARS},open(os.path.join(ROOT,'docs','data','subjects.json'),'w',encoding='utf-8'),ensure_ascii=False)
 for e in subjects: print(e['s'],[(l['name'],l['n'],l['k']) for l in e['laws']])
 
 # 逐選項說明
