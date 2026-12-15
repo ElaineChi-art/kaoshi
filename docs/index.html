@@ -203,6 +203,7 @@ body.quiz .tabbar{display:none}
 .hwpop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end}.hwpop .in{background:var(--card);width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font-size:15.5px;line-height:1.75}.hwpop button{display:block;margin:14px auto 0;color:var(--acc);font-weight:700}
 .bmb{color:var(--acc);padding:6px 4px;display:inline-flex;align-items:center;background:none;border:0}.bmrow{display:flex;align-items:center;gap:8px}.bmrow .t{display:flex;flex-direction:column;background:none;border:0;padding:0;color:inherit;font:inherit;min-width:0}.bmrow small{color:var(--lab2);font-size:13px}.bmdel{color:var(--lab2);font-size:16px;padding:6px 8px;background:none;border:0}
 .ah .bma{margin-left:auto;color:var(--acc);padding:2px 4px;background:none;border:0;display:inline-flex}.resume{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:6px 16px 10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,var(--card));color:var(--lab);text-align:left;border:0;font:inherit;cursor:pointer}.resume b{font-size:15px}.resume small{display:block;color:var(--lab2);font-size:13px}.resume span{flex:1;min-width:0}
+.kph{display:block;width:calc(100% - 32px);margin:2px 16px 8px;padding:6px 10px;text-align:left;background:none;border:0;border-left:3px solid var(--pen);font:600 17px/1.45 var(--hand);color:var(--pen)}.kph .kpl{display:inline-block;font-size:13px;border:1.5px solid var(--pen);border-radius:9px 4px 9px 4px;padding:0 6px;margin-right:6px;transform:rotate(-2deg)}.kph .kpa{font-size:13px;opacity:.75;margin-left:6px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -297,6 +298,13 @@ function homeTop(){const n=LS.get('bm',[]).length;let h='';
   h+=`<button class="resume" id="toBm" style="background:var(--card)"><span><b>書籤</b><small>${n?`${n} 個`:'在章節、條文、題目右上角點書籤圖示存起來'}</small></span>${CHEV}</button>`;return h}
 function homeTopAfter(){const r=$('#resume');if(r)r.onclick=()=>{const x=LAUNCH_LAST;LAUNCH_LAST=null;openStack(x.tab,x.st,x.y)};const b=$('#toBm');if(b)b.onclick=()=>go('bm')}
 const AFTER={};
+/* ── 考點（每題頂端、手寫風；點了跳到知識地圖的那一條） ── */
+function kpText(q){let c=((q.note||{}).concept||'').replace(/[（(]官方送分[)）]/g,'').replace(/^法學英文[:：]\s*/,'').trim();const L=(q.law||[])[0];
+  if(L&&!/§/.test(c))c+=`（${sn(L[0])}§${L[1]}）`;return c}
+function kpHTML(q){const t=kpText(q);if(!t)return '';const L=(q.law||[])[0];const lid=L&&SUBJ.subjects.flatMap(s=>s.laws).find(x=>x.name===L[0]);
+  return lid?`<button class="kph" id="kpGo" data-kl="${esc(lid.id)}" data-ka="${esc(L[1])}"><span class="kpl">考點</span>${esc(t)}<span class="kpa">→ 看條文</span></button>`:`<div class="kph"><span class="kpl">考點</span>${esc(t)}</div>`}
+async function openArt(id,a){const lw=await law(id);let path=null;const walk=(n,p)=>{if(path)return;if(n.a.includes(a)){path=p;return}n.c.forEach(c=>walk(c,[...p,c.t]))};walk(lw.tree,[]);go('node',{id,path:path||[],tab:'arts',hl:a})}
+document.addEventListener('click',e=>{const b=e.target.closest('#kpGo');if(b){e.preventDefault();openArt(b.dataset.kl,b.dataset.ka)}});
 
 /* ── 今天 ── */
 const VIEWS={};
@@ -403,9 +411,9 @@ VIEWS.quiz=async({title,keys})=>{const Q=await qs();if(!QZ||QZ.src!==keys){QZ={s
   if(QZ.i>=QZ.list.length)return frame(title,`<div class="empty" style="padding-top:60px"><div style="font-size:44px">🎯</div><b style="font-size:20px;color:var(--lab)">這一輪做完了</b><br>答對 ${QZ.ok}／${QZ.done} 題。答錯的會在明天回到「今天該複習」。</div><button class="cta" id="again">再刷一輪（先出不熟的）</button><button class="cta ghost" id="bk2">回去</button>`);
   const k=QZ.list[QZ.i],q=Q[k];const hw=hwOn()?await hwq(k):null;QZ.hw=hw;QZ.hasHw=hwOn()?!!hw:!!(await hwq(k));const mk=LS.get('mark',true);
   return frame(title,`<div class="qhead"><span>${q.y} 年・${esc(q.sec)}・第 ${q.no} 題</span><span>${QZ.i+1}／${QZ.list.length}</span></div><div class="prog"><i style="width:${(QZ.i)/QZ.list.length*100}%"></i></div>
-   <div class="hintbar">${QZ.hasHw?`<button id="hHw" class="hwb ${hw?'on':''}">✍︎ 手寫筆記</button>${hw?'<button id="hPeek">偷看批改</button>':''}`:''}<button id="hMark" class="${LS.get('mark',true)?'on':''}">審題標記</button>${q.note&&q.note.concept?`<button id="hKpt">提示考點</button>`:''}</div>
+   <div class="hintbar">${QZ.hasHw?`<button id="hHw" class="hwb ${hw?'on':''}">✍︎ 手寫筆記</button>${hw?'<button id="hPeek">偷看批改</button>':''}`:''}<button id="hMark" class="${LS.get('mark',true)?'on':''}">審題標記</button></div>
    <div id="kpt"></div>
-   <div class="card pad"><div class="stem${hw?' hasHw':''}">${hw?hwStem(q.st,hw,mk):mark(q.st,mk)}</div></div>
+   ${kpHTML(q)}<div class="card pad"><div class="stem${hw?' hasHw':''}">${hw?hwStem(q.st,hw,mk):mark(q.st,mk)}</div></div>
    ${q.o.map((o,j)=>`<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span><span class="ot">${mark(o,mk)}</span>${q.ox&&q.ox[j]?`<span class="ox">${esc(q.ox[j])}</span>`:''}</span></button>`).join('')}<div id="exp"></div>`)};
 AFTER.quiz=({title,keys})=>{const a=$('#again');if(a){a.onclick=()=>{QZ=null;render()};$('#bk2').onclick=back;return}
   const Q=QS;const k=QZ.list[QZ.i],q=Q[k];
