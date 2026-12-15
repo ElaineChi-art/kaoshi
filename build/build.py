@@ -65,3 +65,35 @@ for e in subjects: print(e['s'],[(l['name'],l['n'],l['k']) for l in e['laws']])
 
 # 逐選項說明
 import runpy; runpy.run_path(os.path.join(ROOT,"build","optnotes.py"))
+
+# ── 勘誤＋學霸手寫筆記（~/Projects/yishi-content/hw；我們自己撰寫，依詳解與全國法規資料庫）──
+# 勘誤（題目順序／錯位／複數答案，依考選部原卷）直接寫進 qs.json；手寫筆記是付費產品內容 → 用心智圖同一把鑰匙加密：
+#   hwq_<組>.enc（該組題目的筆記）、hwa_<法規id>.enc（條文筆記）
+import sys as _s, gzip, base64, hashlib as _h
+_s.path.insert(0, os.path.expanduser('~/Projects/yishi-content/hw/tools'))
+from export import load_hw
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+H = load_hw()
+p = os.path.join(ROOT, 'docs', 'data', 'qs.json'); qd = json.load(open(p, encoding='utf-8'))
+for k, v in qd.items():
+    h = H['q'][k]; v['st'] = h['st']; v['o'] = h['o']; v['a'] = h['a']; v['note'] = h['note']
+    if h['aa']: v['aa'] = h['aa']
+    else: v.pop('aa', None)
+json.dump(qd, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+runpy.run_path(os.path.join(ROOT, "build", "optnotes.py"))
+k64 = open(os.path.expanduser('~/Library/Kaoshi/mm-key.txt')).read().strip(); KEY = base64.urlsafe_b64decode(k64 + '=' * (-len(k64) % 4))
+def _enc(name, obj):
+    iv = os.urandom(12); raw = gzip.compress(json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)
+    open(os.path.join(ROOT, 'docs', 'data', name), 'wb').write(iv + AESGCM(KEY).encrypt(iv, raw, b'kaoshi-mm'))
+SECID = {'公法組': 'pub', '刑事組': 'cri', '民事組': 'civ', '商事組': 'com'}
+for sec, sid in SECID.items():
+    _enc(f'hwq_{sid}.enc', {k: h['hw'] for k, h in H['q'].items() if k.split('-')[1] == sec and h['hw']})
+byl = {}
+for (ln, no), a in H['art'].items(): byl.setdefault(ln, {})[no] = a
+hwl = {}
+for ln, arts in byl.items():
+    lid = _h.sha1(ln.encode()).hexdigest()[:8]
+    if os.path.exists(os.path.join(ROOT, 'docs', 'data', f'law_{lid}.json')): _enc(f'hwa_{lid}.enc', arts); hwl[lid] = sorted(arts)
+sj = os.path.join(ROOT, 'docs', 'data', 'subjects.json'); S = json.load(open(sj, encoding='utf-8')); S['hwl'] = hwl
+json.dump(S, open(sj, 'w', encoding='utf-8'), ensure_ascii=False)
+print('手寫筆記：題目', sum(1 for h in H['q'].values() if h['hw']), '條文', sum(len(v) for v in hwl.values()), '部法規', len(hwl))
