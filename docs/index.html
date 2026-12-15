@@ -595,5 +595,6 @@ AFTER.bm=()=>{const L=LS.get('bm',[]);$$('[data-bmo]').forEach(b=>b.onclick=()=>
 (async()=>{try{SUBJ=await getJSON('data/subjects.json')}catch(e){$('#app').innerHTML='<div class="empty" style="padding-top:80px">載入失敗，請確認網路後重新整理</div>';return}
   try{history.replaceState({ks:1},'')}catch(e){}setTab('home');if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')})();
 </script>
+<script src="ershi.js?v=1"></script>
 </body>
 </html>
