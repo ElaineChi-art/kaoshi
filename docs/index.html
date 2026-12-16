@@ -247,7 +247,7 @@ function dots(keys){const n=Math.min(keys.length,8);if(!n)return '';const ls=key
 
 /* ── 路由：每一層記住捲動位置與展開狀態，返回時原樣還原；系統返回手勢（history）也走同一套 ── */
 let STACK=[];let TAB='home';const TABSTACK={};
-const BMV={node:1,quiz:1,mmunit:1,mmsubj:1,subj:1,shq:1,shlist:1};          // 可加書籤的頁
+const BMV={esn:1,esq:1,esch:1,esy:1,node:1,quiz:1,mmunit:1,mmsubj:1,subj:1,shq:1,shlist:1};          // 可加書籤的頁
 const INP='#app input[type=search],#app input[type=text],#app textarea';
 function snap(){const top=STACK[STACK.length-1];if(!top)return;   // 目前這頁的狀態存進 STACK 那一層
   top[2]={y:window.scrollY,open:$$('.tn.open > .th .tt[data-open]').map(b=>b.dataset.open),det:$$('#app details').map(d=>d.open),inp:$$(INP).map(e=>e.value)}}

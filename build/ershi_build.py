@@ -30,8 +30,7 @@ ALIAS = {'民訴': '民事訴訟法', '民事訴訟法': '民事訴訟法', '民
 SHORT = {'民事訴訟法': '民訴', '家事事件法': '家事', '強制執行法': '強執', '公寓大廈管理條例': '公寓條例', '消費者保護法': '消保法',
          '民事訴訟費用法': '費用法', '勞動事件法': '勞動事件法', '商業事件審理法': '商業事件審理法', '非訟事件法': '非訟法', '涉外民事法律適用法': '涉民法'}
 ART = {}
-for name in set(ALIAS.values()):
-    if name not in LAWS: continue
+for name in LAWS:
     for a in LAWS[name]['LawArticles']:
         if a['ArticleType'] != 'A': continue
         no = re.sub(r'[第條\s]', '', a['ArticleNo']).replace('之', '-')
@@ -82,6 +81,44 @@ NEWN = [  # 歷屆試題出現、目錄沒有的爭點（審題時標成 NEW 的
 ]
 for nid, ch, t, refs in NEWN:
     nodes.append({'id': nid, 'ch': ch, 'sec': '歷屆試題補充爭點', 't': t, 'qs': [], 'p': '', 'src': ['q'], 'ms': [], 'refs': parse_refs(refs)[0], 'st': 'todo'})
+
+# ── 書頁轉錄（她拍的書，有版權；只進 es.enc）：book/md 全文、book/note 模板＋手寫層、book/pub 公開來源補充卡 ──
+BK = os.path.join(B, 'book')
+HERE = {l.split('\t')[0] for l in open(os.path.join(BK, 'issues.tsv'), encoding='utf-8') if l.strip()}
+FAM = [x for c in range(0, 10) if os.path.exists(os.path.join(BK, f'fam_ch{c}.json')) for x in json.load(open(os.path.join(BK, f'fam_ch{c}.json'), encoding='utf-8'))]
+FAMSEC = ['家事事件類型與程序法理', '調解程序', '保全與暫時處分', '程序主體', '審理原則', '裁判與效力', '救濟程序', '家事非訟程序', '履行確保與執行']
+REL = [('f15', 'j18'), ('f15', 'j13'), ('f19', 'j61'), ('g01', 'j62'), ('f03', 'j25'), ('f01', 'j11'), ('f01', 'j12'), ('f11', 'j43'), ('f11', 'j44'), ('f17', 'j31'), ('f16', 'j17'), ('j15', 'j16'), ('f18', 'j46'), ('f09', 'j41'), ('f08', 'j49'), ('f06', 'j22'), ('f06', 'j24'), ('f05', 'j23')]
+_byid = {n['id']: n for n in nodes}
+for x in FAM:
+    n = _byid.get(x['id'])
+    if not n:
+        n = {'id': x['id'], 'ch': 16, 'qs': [], 'p': '', 'src': [x['bk']], 'ms': [], 'refs': [], 'st': ''}; nodes.append(n); _byid[x['id']] = n
+    n.update(t=x['t'], sec=x['sec'], bk=x['bk'], pp=x['pp'])
+for n in nodes:
+    if n['ch'] == 16 and n['sec'] in ('他書目錄補充爭點', '歷屆試題補充爭點'): n['sec'] = '審理原則'
+    elif n['sec'] in ('他書目錄補充爭點', '歷屆試題補充爭點'): n['sec'] = '補充爭點（書的目錄沒有）'
+    elif n['sec'] == '親子與婚姻事件': n['sec'] = '審理原則'
+MISS = []
+def bk_load():
+    for n in nodes:
+        i = n['id']; f = lambda d, e: os.path.join(BK, d, i + e)
+        if i in HERE: n['id0'] = 1
+        if os.path.exists(f('md', '.md')) and os.path.exists(f('note', '.json')):
+            md = NG(open(f('md', '.md'), encoding='utf-8').read()); nt = json.load(open(f('note', '.json'), encoding='utf-8'))
+            m = re.search(r'^@stars\s+(\d)', md, re.M); n['stars'] = int(m.group(1)) if m else 0
+            if 'pp' not in n:
+                m = re.search(r'^@p\s+(.+)$', md, re.M); n['pp'] = re.sub(r'\s+', '～', m.group(1).strip()) if m else ''
+            n['pp'] = re.sub(r'^(\S+)～\1$', r'\1', n['pp'])
+            n['md'] = re.sub(r'^@\w+.*\n?', '', md, flags=re.M); n['nt'] = nt; n.setdefault('bk', 'here' if i in HERE else 'cai')
+            for k in ('marks',): nt[k] = [[NG(a), b, c] for a, b, c in nt[k]]
+            for g in nt.get('gap') or []:
+                if '誤植' in g or '應為' in g or '已放大' in g or '全文核對' in g or '方向不同' in g or '文義' in g: continue
+                MISS.append([i, g])
+        elif os.path.exists(f('pub', '.json')):
+            n['pub'] = json.load(open(f('pub', '.json'), encoding='utf-8'))
+        k = n.get('nt') or n.get('pub')
+        if k: k['law'] = [[f"{ALIAS.get(r.split('|')[0], r.split('|')[0])}|{r.split('|')[1]}", w] for r, w in k.get('law', []) if art(*r.split('|'))]
+        n['rel'] = [b if a == i else a for a, b in REL if i in (a, b)]
 NEWMAP = {
  '假扣押擔保之提供方式（保證書代之）': 'n01', '訴訟標的價額之核定（附帶請求不併算）': 'n02', '中間確認之訴（§255Ⅰ但⑥）': 'n03',
  '訴訟代理人之資格與審判長許可（§68）': 'n04', '分割共有物訴訟之訴訟標的價額（§77-11）': 'n02',
@@ -93,6 +130,7 @@ NEWMAP = {
  '起訴狀應記載事項與訴之聲明之明確（§244）': 'g00', '拍賣抵押物裁定（非訟）之效力：無既判力與再聲請': 'n08', '仲裁鑑定契約（證據契約）之效力': 'g10',
 }
 IDS = {n['id'] for n in nodes}
+bk_load()
 def fix_issue(i):
     if i.startswith('NEW:'):
         k = i[4:]
@@ -221,13 +259,14 @@ for r in COV['rows']:
 
 # 樹：編 → 章 → 節 → 爭點
 order = {n['id']: i for i, n in enumerate(nodes)}
+famo = {x['id']: i for i, x in enumerate(FAM)}
 chs = sorted({n['ch'] for n in nodes})
 tree = []
 for pno, pt, cl in NODES['parts']:
     P = {'t': f'第{pno}編 {pt}', 'c': []}
     for ch in cl:
         C = {'ch': ch, 't': chT.get(ch, ''), 's': []}
-        for n in sorted([n for n in nodes if n['ch'] == ch], key=lambda n: (n['id'][0] in 'gn', order[n['id']])):
+        for n in sorted([n for n in nodes if n['ch'] == ch], key=lambda n: ((FAMSEC.index(n['sec']) if n['sec'] in FAMSEC else 99, famo.get(n['id'], 500)) if n['ch'] == 16 else (n['id'][0] in 'gn', order[n['id']]))):
             if not C['s'] or C['s'][-1]['t'] != n['sec']:
                 ex = next((s for s in C['s'] if s['t'] == n['sec']), None)
                 if ex: ex['n'].append(n['id']); continue
@@ -236,8 +275,8 @@ for pno, pt, cl in NODES['parts']:
         P['c'].append(C)
     tree.append(P)
 
-out = {'v': 1, 'tree': tree, 'nodes': {n['id']: {k: n[k] for k in ('t', 'ch', 'sec', 'qs', 'p', 'src', 'ms', 'refs', 'st', 'msc', 'mm', 'hq') if k in n} | ({'books': n['books']} if 'books' in n else {}) for n in nodes},
-       'qa': qa, 'cov': cov_books,
+out = {'v': 1, 'tree': tree, 'nodes': {n['id']: {k: n[k] for k in ('t', 'ch', 'sec', 'qs', 'p', 'src', 'ms', 'refs', 'st', 'msc', 'mm', 'hq', 'md', 'nt', 'pub', 'stars', 'pp', 'bk', 'id0', 'rel') if k in n} | ({'books': n['books']} if 'books' in n else {}) for n in nodes},
+       'qa': qa, 'cov': cov_books, 'miss': MISS,
        # 判決字號：逐筆到司法院裁判書系統（最高法院精確查詢）查過存在者為 1
        'cv': {k: (1 if v else 0) for k, v in J('case_ok.json').items() if v is not None and not re.match(r'^\d{2}(渝)?[上抗]', k)}}
 pub = {'upd': UPD, 'qs': qs_pub, 'law': USED, 'short': SHORT}
@@ -251,3 +290,5 @@ open(os.path.join(ROOT, 'docs', 'data', 'es.enc'), 'wb').write(iv + AESGCM(key).
 nq = sum(1 for v in qa.values() if v['civ']); nsub = sum(len(v['subs']) for v in qa.values() if v['civ'])
 hit = sum(1 for n in nodes if n['hq'])
 print(f'爭點 {len(nodes)}（考過 {hit}）・題目 {len(qs_pub)}（民訴/家事 {nq} 題 {nsub} 小題）・條文 {len(USED)} 條')
+h0 = [n for n in nodes if n.get('id0')]
+print(f"書：《爭點HERE》{sum(1 for n in h0 if n.get('md'))}/{len(h0)}・家事書卡 {sum(1 for n in nodes if n.get('md') and not n.get('id0'))}・補充卡 {sum(1 for n in nodes if n.get('pub'))}・還沒有內容 {sum(1 for n in nodes if not n.get('md') and not n.get('pub'))}")
