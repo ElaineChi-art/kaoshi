@@ -7,3 +7,4 @@ docs/data/sh_emb.json
 build/sem_eval/.venv/
 build/ershi/
 docs/data/ershi.json
+_qa/

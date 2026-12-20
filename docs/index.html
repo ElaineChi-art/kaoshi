@@ -220,6 +220,7 @@ body.quiz .tabbar{display:none}
 <script src="/apps/unlock.js?v=2"></script>
 <script>
 'use strict';
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('ks_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ks_'+k,JSON.stringify(v))}catch(e){}}};
@@ -270,8 +271,8 @@ function restore(st){if(!st)return;
   const y=st.y||0;let n=0;const tryScroll=()=>{const H=document.documentElement.scrollHeight-innerHeight;window.scrollTo(0,Math.min(y,Math.max(0,H)));if(Math.abs(window.scrollY-y)>2&&n++<90)requestAnimationFrame(tryScroll)};requestAnimationFrame(tryScroll)}
 let RSEQ=0;
 async function render(st){const seq=++RSEQ;const [v,a]=STACK[STACK.length-1];document.body.classList.toggle('quiz',v==='quiz');$('#next').classList.remove('on');
-  const A=$('#app');let h;try{h=await VIEWS[v](a)}catch(e){h=frame('錯誤',`<div class="empty">載入失敗：${esc(e.message)}<br>請確認網路後重新整理。</div>`)}
-  if(seq!==RSEQ)return;A.innerHTML=h;
+  const A=$('#app');const ld=setTimeout(()=>{if(seq===RSEQ)A.innerHTML='<div class="empty" style="padding-top:90px">載入中…</div>'},200);let h;try{h=await VIEWS[v](a)}catch(e){h=frame('錯誤',`<div class="empty">載入失敗：${esc(e.message)}<br>請確認網路後重新整理。</div>`)}
+  clearTimeout(ld);if(seq!==RSEQ)return;A.innerHTML=h;
   const bk=$('#bk');if(bk)bk.onclick=back;const bb=$('#bmBtn');if(bb)bb.onclick=bmToggle;const bl=$('#bmList');if(bl)bl.onclick=()=>go('bm');
   window.scrollTo(0,0);window.__rs=!!(st&&st.y);if(AFTER[v])await AFTER[v](a);restore(st);window.__rs=false;saveLast()}
 /* ── 書籤與「回到上次看的地方」 ── */
@@ -459,7 +460,7 @@ async function decMM(f='mm.enc'){const k=LS.get('mmk',null);if(!k)return false;
   const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
   let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('kaoshi-mm')},key,buf.slice(12))}catch(e){if(navigator.onLine)LS.set('mmk',null);return false}   // 只有連網拿到最新檔仍解不開，才判定鑰匙錯
   const txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
-let MM;async function mm(){if(MM===undefined){try{MM=await getJSON('data/mm.json')}catch(e){try{MM=await decMM()}catch(e2){MM=false}}}return MM}
+let MM;async function mm(){if(MM===undefined){try{if(!LOCAL)throw 0;MM=await getJSON('data/mm.json')}catch(e){try{MM=await decMM()}catch(e2){MM=false}}}return MM}
 const LAWBYID=id=>SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.id===id);
 function refLabel(r){const [id,no]=r.split('|');if(id.startsWith('x:'))return sn(id.slice(2))+' §'+no;const L=LAWBYID(id);return (L?sn(L.name):'')+' §'+no}
 let ART2U=null;async function art2u(){if(ART2U)return ART2U;const M=await mm();ART2U={};if(M)M.units.forEach((u,i)=>u.refs.forEach(r=>(ART2U[r]=ART2U[r]||[]).push(i)));return ART2U}
@@ -504,7 +505,7 @@ AFTER.mmunit=async({s,num})=>{const M=await mm();const u=M.units.find(x=>x.s===s
 
 
 /* ── 申論審題：她的審題庫（6 科 562 題，每句手工拆好的爭點）＋貼新題目自動比對 ── */
-let SH,ENG;async function sh(){if(SH===undefined){try{SH=await getJSON('data/sh.json')}catch(e){try{SH=await decMM('sh.enc')}catch(e2){SH=false}}}return SH}
+let SH,ENG;async function sh(){if(SH===undefined){try{if(!LOCAL)throw 0;SH=await getJSON('data/sh.json')}catch(e){try{SH=await decMM('sh.enc')}catch(e2){SH=false}}}return SH}
 async function eng(){if(!ENG){const L=await sh();if(!L)return null;if(!window.ShentiEngine)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='shenti.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});if(!window.elemMarks)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='elem.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});ENG=new ShentiEngine(L)}return ENG}
 const SHS=['刑法','刑事訴訟法','行政法','公司法','保險法','證券交易法'];
 const SUBJMAP={'刑法':1,'刑事訴訟法':1,'公司法':1,'保險法':1,'證券交易法':1};
