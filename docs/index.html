@@ -149,6 +149,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .artnav{display:flex;align-items:center;justify-content:space-between;margin:8px 16px 24px;gap:8px}.artnav button{flex:1;border:1.5px solid var(--lab);border-radius:12px;padding:12px 6px;font-weight:700;font-size:15px;background:var(--card)}.artnav button:disabled{opacity:.3}.artnav span{color:var(--lab2);font-size:13px}
 .acard{border:1.5px solid var(--lab);border-radius:12px;margin:10px 0;padding:10px 0 0;background:var(--card)}.acard .mfig{border:0;margin:0;padding:6px 12px 12px}
 .ah2{display:flex;align-items:center;justify-content:space-between;padding:0 12px}.ah2 button{color:var(--tl);font-weight:700;font-size:14px}
+.artq{display:block;width:100%;margin:10px 0 2px;border:1.5px solid var(--tl);color:var(--tl);background:var(--tl2);border-radius:10px;padding:10px;font-weight:700;font-size:15px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{display:flex;width:100%;max-width:680px}
 .tabbar button{flex:1;padding:7px 0 6px;font-size:11px;color:var(--lab2);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -405,7 +406,7 @@ const lawName=id=>(SUBJ.subjects.flatMap(s=>s.laws).find(l=>l.id===id)||{}).name
 async function artList(id){const lw=await law(id);const HA=await hwa(id)||{};const out=[];const walk=(n,path)=>{for(const a of n.a)if(HA[a]||(lw.hits[a]||[]).length)out.push({a,path});n.c.forEach(c=>walk(c,[...path,c.t.replace(/\s+/g,'')]))};walk(lw.tree,[]);return out}
 const lockNote=()=>hwOn()&&LS.get('mmk',null)?'':`<div class="card pad" style="text-align:center"><div style="font-size:14.5px;color:var(--lab2)">條文筆記（重點、要件、效果、口訣、常考點）是加密的，輸入解鎖碼一次就會打開。</div><button data-unlock class="cta" style="margin:12px auto 0;width:auto;padding:0 22px">輸入解鎖碼</button></div>`;
 VIEWS.ke=async()=>{const Q=await qs();const R=LS.get('rec',{});const AR=LS.get('ar',{});const cur=LS.get('kecur','');let h='';
-  const al=LS.get('artlast',null);if(al)h+=`<button class="kresume" data-art="${esc(al.id)}|${esc(al.a)}"><span><b>繼續讀：${esc(sn(lawName(al.id)))} 第 ${esc(al.a)} 條</b><small>條文＋記憶圖，讀完接著刷這條的題目</small></span><span class="go">繼續 ›</span></button>`;
+  const al=LS.get('artlast',null);if(al)h+=`<button class="kresume" data-art="${esc(al.id)}|${esc(al.a)}"><span><b>繼續讀：${esc(sn(lawName(al.id)))} 第 ${esc(al.a)} 條</b><small>回到這條的條文和筆記</small></span><span class="go">繼續 ›</span></button>`;
   const last=LS.get('qzlast',null);if(last){const z=qzInfo(last.id);if(z&&z.i<z.n)h+=`<button class="kresume q" id="kres"><span><b>繼續刷：${esc(last.title)}</b><small>做到第 ${z.i+1}／${z.n} 題</small></span><span class="go">繼續 ›</span></button>`}
   for(const [g,d,subs] of KE){h+=`<div class="kgrp"><b>${g}</b><small>${esc(d)}</small></div><div class="kgrid">`;
     for(const s of subs){const ks=keKeys(Q,s);const done=ks.filter(k=>R[k]).length;const L=keLaws(s);const na=L.reduce((x,l)=>x+l.n,0);const read=Object.keys(AR).filter(x=>L.some(l=>x.startsWith(l.id+'|'))).length;
@@ -413,19 +414,19 @@ VIEWS.ke=async()=>{const Q=await qs();const R=LS.get('rec',{});const AR=LS.get('
     h+='</div>'}
   return frame('科目',`<div class="sub">先讀條文和筆記，再刷這條考過的題目。</div>${h}`,{big:true})};
 AFTER.ke=()=>{const r=$('#kres');if(r)r.onclick=()=>{const l=LS.get('qzlast',null);const z=LS.get('qz:'+l.id,null);go('quiz',{title:l.title,keys:z.list,id:l.id})};
-  $$('[data-art]').forEach(b=>b.onclick=()=>{const [id,a]=b.dataset.art.split('|');go('art',{id,a})});
+  $$('[data-art]').forEach(b=>b.onclick=()=>{const l=LS.get('artlast',null);go('node',{id:l.id,path:l.path||[],tab:'arts',hl:l.a})});
   $$('[data-ke]').forEach(b=>b.onclick=()=>{LS.set('kecur',b.dataset.ke);go('ksub',b.dataset.ke)})};
 VIEWS.ksub=async(s)=>{const Q=await qs();const R=LS.get('rec',{});const AR=LS.get('ar',{});const ks=keKeys(Q,s);const L=keLaws(s);const z=qzInfo('all:'+s);const wrong=ks.filter(k=>R[k]&&R[k].w>0&&R[k].b<3);
   const ys=[...new Set(ks.map(k=>Q[k].y))].sort((a,b)=>b-a);let lh='';
   for(const l of L){const pos=LS.get('artpos:'+l.id,null);const read=Object.keys(AR).filter(x=>x.startsWith(l.id+'|')).length;
-    lh+=`<button class="kstep${lh?'':' main'}" data-law="${esc(l.id)}"><span class="n">${L.indexOf(l)+1}</span><span><b>${esc(l.name)}</b><small>考過的 ${l.n} 條・已讀 ${read}${pos?`・上次讀到第 ${esc(pos)} 條`:''}</small></span></button><div class="kar"></div>`}
+    lh+=`<button class="kstep${lh?'':' main'}" data-law="${esc(l.id)}"><span class="n">${L.indexOf(l)+1}</span><span><b>${esc(l.name)}</b><small>全部條文＋筆記・考過 ${l.n} 條可以刷題</small></span></button><div class="kar"></div>`}
   return frame(s,`<div class="sub">${ks.length} 題（每年 ${ks.length/ys.length} 題）・做過 ${ks.filter(k=>R[k]).length}・已穩固 ${ks.filter(k=>R[k]&&R[k].b>=3).length}</div>
-  ${L.length?`<div class="sec"><h2>依條文讀＋刷</h2><small>一條一條：條文 → 記憶圖 → 這條的題目</small></div><div class="kflow">${lh.replace(/<div class="kar"><\/div>$/,'')}</div>`:''}
+  ${L.length?`<div class="sec"><h2>法條</h2><small>照官方編章節，每條有筆記；考過的條文可以直接刷題</small></div><div class="kflow">${lh.replace(/<div class="kar"><\/div>$/,'')}</div>`:''}
   <div class="sec"><h2>題目</h2><small>${L.length?'讀完條文再來整科總複習':'這科沒有單一法典，直接刷題'}</small></div>
   <div class="kflow"><button class="kstep${L.length?'':' main'}" data-go="all"><span class="n">✓</span><span><b>整科總複習${z&&z.i<z.n?`：從第 ${z.i+1} 題繼續`:''}</b><small>${ks.length} 題依年份新到舊；中途離開會記住做到哪</small></span></button>
    ${wrong.length?`<div class="kar"></div><button class="kstep" data-go="wrong"><span class="n">!</span><span><b>錯題再練</b><small>${wrong.length} 題答錯過、還沒穩固</small></span></button>`:''}</div>
   <div class="kyears">${ys.map(y=>{const yk=ks.filter(k=>Q[k].y===y);const d=yk.filter(k=>R[k]).length;return `<button data-y="${y}" class="${d===yk.length?'full':''}">${y} 年<small>${d}／${yk.length}</small></button>`}).join('')}</div>`)};
-AFTER.ksub=(s)=>{$$('[data-law]').forEach(b=>b.onclick=()=>go('lawl',b.dataset.law));
+AFTER.ksub=(s)=>{$$('[data-law]').forEach(b=>b.onclick=()=>go('node',{id:b.dataset.law,path:[]}));
   $$('[data-go]').forEach(b=>b.onclick=async()=>{const Q=await qs();const R=LS.get('rec',{});const ks=keKeys(Q,s);const g=b.dataset.go;
     if(g==='all'){const z=LS.get('qz:all:'+s,null);go('quiz',{title:s+'・整科總複習',keys:z?z.list:ks,id:'all:'+s,fixed:1})}
     else if(g==='wrong')go('quiz',{title:s+'・錯題再練',keys:ks.filter(k=>R[k]&&R[k].w>0&&R[k].b<3)})});
@@ -470,14 +471,14 @@ VIEWS.node=async({id,path,tab,hl})=>{const lw=await law(id);const n=findNode(lw,
    ${ks.length?`<button class="cta" id="drill">刷這一塊的 ${ks.length} 題</button>`:''}
    <div class="seg">${n.c.length?`<button data-t="tree" class="${T==='tree'?'on':''}">架構</button>`:''}<button data-t="arts" class="${T==='arts'?'on':''}">條文（考過的標橘色）</button></div>`;
   if(T==='tree')body+=`<div class="card" id="tree">${treeHTML(lw,n,path,max)}</div>`;
-  else{const A2U=await art2u();const MMU=(await mm()||{units:[]}).units;const arts=[];const walk=x=>{arts.push(...x.a);x.c.forEach(walk)};walk(n);const HA=hwOn()?await hwa(id):null;
-    body+=`<div class="card">${arts.map(a=>{const hk=lw.hits[a]||[];return `<div class="art ${hk.length?'':'cold'}" id="a-${esc(a)}"><div class="ah"><span class="an">第 ${esc(a)} 條</span>${hk.length?`<span class="pill hot">考過 ${hk.length} 次</span>`:''}<button class="bma" aria-label="條文書籤" data-bma="${esc(JSON.stringify({id,path,a,t:sn(lw.name)+' 第 '+a+' 條'}))}">${BMI(bmHas(artBmKey(id,path,a)))}</button></div><div class="ax${HA&&HA[a]?' hasHw':''}">${hwArt(lw.arts[a],HA&&HA[a])}</div>${hwMargin(HA&&HA[a])}${(A2U[id+'|'+a]||[]).length?`<div class="mmc">${A2U[id+'|'+a].slice(0,4).map(i=>`<button data-mmu="${i}">📒 ${esc(MMU[i].s.replace('民事訴訟法','民訴').replace('刑事訴訟法','刑訴'))} ${esc(MMU[i].num)}・${esc(MMU[i].t)}</button>`).join('')}</div>`:''}${hk.length?`<div class="aq">${hk.map(k=>`<button data-q="${esc(k)}">${esc(k.replace(/-/g,' '))}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="empty">這一塊沒有條文</div>'}</div>`}
+  else{const arts=[];const walk=x=>{arts.push(...x.a);x.c.forEach(walk)};walk(n);const HA=hwOn()?await hwa(id):null;
+    body+=`<div class="card">${arts.map(a=>{const hk=lw.hits[a]||[];return `<div class="art ${hk.length?'':'cold'}" id="a-${esc(a)}"><div class="ah"><span class="an">第 ${esc(a)} 條</span>${hk.length?`<span class="pill hot">考過 ${hk.length} 次</span>`:''}<button class="bma" aria-label="條文書籤" data-bma="${esc(JSON.stringify({id,path,a,t:sn(lw.name)+' 第 '+a+' 條'}))}">${BMI(bmHas(artBmKey(id,path,a)))}</button></div><div class="ax${HA&&HA[a]?' hasHw':''}">${hwArt(lw.arts[a],HA&&HA[a])}</div>${hwMargin(HA&&HA[a])}${hk.length?(()=>{const z=qzInfo('art:'+id+':'+a);return `<button class="artq" data-artq="${esc(a)}">${z&&z.i<z.n?`繼續刷這條：第 ${z.i+1}／${z.n} 題`:z?`這條 ${hk.length} 題已刷完・再刷`:`刷這條考過的 ${hk.length} 題`}</button>`})():''}</div>`}).join('')||'<div class="empty">這一塊沒有條文</div>'}</div>`}
   body+=`<div class="src">條文來源：<a href="${esc(lw.url)}" target="_blank" rel="noopener">全國法規資料庫・${esc(lw.name)}</a></div>`;
   return frame(title,body)};
 AFTER.node=async({id,path,tab,hl})=>{
   $$('[data-bma]').forEach(b=>b.onclick=()=>bmArt(b));
   if(hl&&!window.__rs){const e=document.getElementById('a-'+hl);if(e){e.style.background='color-mix(in srgb,var(--acc) 10%,transparent)';setTimeout(()=>e.scrollIntoView({block:'center'}),50)}}
-  $$('[data-mmu]').forEach(b=>b.onclick=async()=>{const u=(await mm()).units[+b.dataset.mmu];go('mmunit',{s:u.s,num:u.num})});
+  $$('[data-artq]').forEach(b=>b.onclick=async()=>{const a=b.dataset.artq;const lw=await law(id);const zid='art:'+id+':'+a;const z=LS.get('qz:'+zid,null);const AR=LS.get('ar',{});AR[id+'|'+a]=Date.now();LS.set('ar',AR);LS.set('artlast',{id,a,path});go('quiz',{title:sn(lw.name)+' §'+a,keys:z&&z.i<z.list.length?z.list:lw.hits[a],id:zid,fixed:1})});
   $$('.seg button').forEach(b=>b.onclick=()=>{STACK[STACK.length-1][1]={id,path,tab:b.dataset.t};render()});
   $$('.th').forEach(h=>{const tw=$('.tw',h);if(tw&&tw.textContent)tw.onclick=e=>{h.parentNode.classList.toggle('open')}});
   $$('[data-open]').forEach(b=>b.onclick=()=>go('node',{id,path:b.dataset.open.split('>')}));
@@ -548,7 +549,7 @@ AFTER.quiz=({title,keys,id})=>{const a=$('#again');if(a){a.onclick=()=>{if(QZ&&Q
       ${q.dg?dgHTML(q.dg):''}
       </div>`;
     if(!ok&&QZ.list.indexOf(k,QZ.i+1)<0&&QZ.list.length-QZ.i>3)QZ.list.splice(Math.min(QZ.list.length,QZ.i+4),0,k);   // 錯的 3 題後再考一次
-    $$('[data-goart]').forEach(b=>b.onclick=()=>{const [id,a]=b.dataset.goart.split('|');go('art',{id,a})});qzSave(1);$('#next').classList.add('on');$('#exp').scrollIntoView({behavior:'smooth',block:'start'})});
+    $$('[data-goart]').forEach(b=>b.onclick=async()=>{const [id,a]=b.dataset.goart.split('|');const lw=await law(id);let path=[];const walk=(n,p)=>{if(n.a.includes(a)){path=p;return true}return n.c.some(c=>walk(c,[...p,c.t]))};walk(lw.tree,[]);go('node',{id,path,tab:'arts',hl:a})});qzSave(1);$('#next').classList.add('on');$('#exp').scrollIntoView({behavior:'smooth',block:'start'})});
   $('#nxGo').onclick=()=>{QZ.i++;QZ.ans=null;qzSave();render()};$('#nxQuit').onclick=()=>{if(QZ.id){qzSave(QZ.ans!=null?1:0);QZ=null;back()}else{QZ.i=QZ.list.length;render()}}};
 
 /* 關係圖：節點排成一圈，箭頭標關係 */
