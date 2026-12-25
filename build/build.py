@@ -102,3 +102,6 @@ for ln, arts in byl.items():
 sj = os.path.join(ROOT, 'docs', 'data', 'subjects.json'); S = json.load(open(sj, encoding='utf-8')); S['hwl'] = hwl
 json.dump(S, open(sj, 'w', encoding='utf-8'), ensure_ascii=False)
 print('手寫筆記：題目', sum(1 for h in H['q'].values() if h['hw']), '條文', sum(len(v) for v in hwl.values()), '部法規', len(hwl))
+
+# 條文主題
+runpy.run_path(os.path.join(ROOT, "build", "titles.py"))

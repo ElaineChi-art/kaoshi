@@ -165,6 +165,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .al{flex:1;font:400 17px/1.3 var(--hand);color:var(--pen)}.al.hid{color:transparent;border-bottom:2px solid var(--tl);min-height:1.2em;cursor:pointer}
 .am{flex:none;font-size:12px;color:var(--tl);font-weight:800}.am:after{content:' 題'}
 .amore{font-size:12px;color:var(--lab2);padding:2px 0 0 2px}
+.archnote{font-size:12.5px;color:var(--lab2);margin:-4px 0 10px}
+.mc{display:block;text-align:left;width:100%;padding:8px 10px;border:1.5px solid var(--lab);border-radius:10px;cursor:pointer}
+.mch{display:flex;align-items:center;gap:8px}.mch b{flex:1;font-size:16px;font-weight:800}
+.mcbody{margin-top:6px;position:relative}.mcbody.hid>*{visibility:hidden}.mcbody.hid{min-height:34px;background:repeating-linear-gradient(135deg,var(--tl2) 0 6px,transparent 6px 12px);border-radius:6px}.mcbody.hid:after{content:'先想：要件、效果、口訣？點我看';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--tl);font-weight:700}
+.mcr{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.mcb{border:1px solid var(--lab3);border-radius:5px;padding:2px 6px;font-size:13px;line-height:1.35}
+.mca{color:var(--tl);font-weight:800}.mce{background:var(--tl2);color:var(--tl);border-radius:5px;padding:2px 6px;font-size:13px;font-weight:700;line-height:1.35}
+.mcm{font:400 18px/1.3 var(--hand);color:var(--pen);margin-top:5px}
+.mct{font-size:13px;margin-top:5px;line-height:1.4;color:var(--lab)}.mct b{color:#c2410c;margin-right:6px;font-size:12px}
+.achips{gap:7px}
+.msub{font-size:13px;font-weight:800;color:var(--tl);margin:8px 0 0;padding-bottom:2px;border-bottom:1px solid var(--tl2)}
+.mrest{margin-top:2px}.mrest summary{font-size:13px;color:var(--tl);font-weight:700;padding:4px 0;cursor:pointer}
+.mrl{display:flex;flex-direction:column}.mr{display:flex;gap:8px;align-items:baseline;text-align:left;padding:5px 0;border-bottom:1px solid var(--sep);font-size:14px}.mr span{flex:none;min-width:52px;font-weight:800;font-size:13px}.mr small{margin-left:auto;color:var(--tl);font-weight:700;font-size:12px}
 .archtp{margin-top:6px;border-top:1px solid var(--sep);padding-top:12px}.tpa{color:var(--tl)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{display:flex;width:100%;max-width:680px}
@@ -483,16 +495,20 @@ function treeHTML(lw,n,path,max){return n.c.map(c=>{const p=[...path,c.t];const 
 function artsIn(n){const o=[];const w=x=>{o.push(...x.a);x.c.forEach(w)};w(n);return o}
 function artPath(lw,a){let path=[];const w=(n,p)=>{if(n.a.includes(a)){path=p;return true}return n.c.some(c=>w(c,[...p,c.t]))};w(lw.tree,[]);return path}
 function chipLabel(lw,HA,a){const x=HA&&HA[a];if(x&&x.mn)return x.mn;if(x&&x.eff)return x.eff.length>16?x.eff.slice(0,15)+'…':x.eff;const t=(lw.arts[a]||'').replace(/\s+/g,'');return t.length>14?t.slice(0,13)+'…':t}
-function archFig(lw,n,path,HA){const hide=LS.get('archHide',false);const blocks=n.c.length?n.c:[n];const tot=Math.max(1,...blocks.map(c=>artsIn(c).reduce((x,a)=>x+(lw.hits[a]||[]).length,0)));
-  let h=`<div class="arch"><div class="archh"><b>架構記憶圖</b><button class="bsw${hide?' on':''}" id="archHide">${hide?'顯示口訣':'背誦：遮住口訣'}</button></div><div class="archroot">${esc(path.length?n.t.replace(/\s+/g,''):sn(lw.name))}<small>${n.k} 條</small></div><div class="archtree">`;
-  for(const c of blocks){const as=artsIn(c);const hit=as.map(a=>[a,(lw.hits[a]||[]).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]);const k=hit.reduce((x,y)=>x+y[1],0);const t=(c===n?'本塊條文':c.t.replace(/\s+/g,''));const cp=c===n?path:[...path,c.t];
+function mcard(lw,HA,a,m,hide){const x=(HA&&HA[a])||{};const tt=(lw.tt||{})[a]||'';
+  const req=x.req||[];const tps=x.tp||[];
+  const body=(req.length||x.eff?`<div class="mcr">${req.map(r=>`<span class="mcb">${esc(r)}</span>`).join('')}${x.eff?`${req.length?'<span class="mca">→</span>':''}<span class="mce">${esc(x.eff)}</span>`:''}</div>`:'')+(x.mn?`<div class="mcm">✎ ${esc(x.mn)}</div>`:'')+tps.map(t=>`<div class="mct"><b>常考</b>${esc(t[0])}</div>`).join('');
+  return `<div class="mc" role="button" data-aa="${esc(a)}"><div class="mch"><span class="an2">§${esc(a)}</span><b>${esc(tt)}</b><span class="am">${m}</span></div>${HA&&body?`<div class="mcbody${hide?' hid':''}">${body}</div>`:''}</div>`}
+function archFig(lw,n,path,HA){const hide=LS.get('archHide',false);const blocks=n.c.length?n.c:[n];const hc=a=>(lw.hits[a]||[]).length;const tot=Math.max(1,...blocks.map(c=>artsIn(c).reduce((x,a)=>x+hc(a),0)));
+  const cards=as=>as.filter(hc).map(a=>mcard(lw,HA,a,hc(a),hide)).join('');
+  let h=`<div class="arch"><div class="archh"><b>架構記憶圖</b><button class="bsw${hide?' on':''}" id="archHide">${hide?'全部打開':'背誦：先遮住'}</button></div><div class="archnote">按條號排列，考過的條文全部在這裡：主題、要件→效果、口訣、每個常考陷阱。從頭看到尾＝這部法複習一遍。${hide?'<br>先自己想，再點斜線區塊看答案。':''}</div><div class="archroot">${esc(path.length?n.t.replace(/\s+/g,''):sn(lw.name))}<small>${n.k} 條</small></div><div class="archtree">`;
+  for(const c of blocks){const as=artsIn(c);const k=as.reduce((x,a)=>x+hc(a),0);const na=as.filter(hc).length;const t=(c===n?'本塊條文':c.t.replace(/\s+/g,''));const cp=c===n?path:[...path,c.t];
     if(!k){h+=`<div class="ab cold"><button class="abt" data-ap="${esc(cp.join('>'))}">${esc(t)}<small>${c.k} 條・未考</small></button></div>`;continue}
-    const lv=k/tot;h+=`<div class="ab"><button class="abt" data-ap="${esc(cp.join('>'))}"><span class="heat2" style="--h:${Math.max(.12,lv)}"></span>${esc(t)}<small>${c.k} 條・考 ${k} 題</small></button><div class="achips">${hit.slice(0,4).map(([a,m])=>`<button class="achip" data-aa="${esc(a)}"><span class="an2">§${esc(a)}</span><span class="al${hide?' hid':''}">${esc(chipLabel(lw,HA,a))}</span><span class="am">${m}</span></button>`).join('')}${hit.length>4?`<div class="amore">還有 ${hit.length-4} 條考過</div>`:''}</div></div>`}
+    let inner=cards(c.a);
+    if(c!==n)for(const d of c.c){const ds=artsIn(d);if(!ds.some(hc))continue;inner+=`<div class="msub">${esc(d.t.replace(/\s+/g,''))}</div>`+cards(ds)}
+    h+=`<div class="ab"><button class="abt" data-ap="${esc(cp.join('>'))}"><span class="heat2" style="--h:${Math.max(.12,k/tot)}"></span>${esc(t)}<small>考過 ${na} 條・${k} 題</small></button><div class="achips">${inner}</div></div>`}
   h+='</div>';
-  const tps=[];for(const a of artsIn(n)){const x=HA&&HA[a];if(x&&x.tp)for(const [t,q] of x.tp)tps.push({a,t,q,m:(lw.hits[a]||[]).length})}
-  tps.sort((x,y)=>y.m-x.m);const seen=new Set();const top=tps.filter(x=>{if(seen.has(x.t))return false;seen.add(x.t);return true}).slice(0,10);
-  if(top.length)h+=`<div class="archtp"><div class="mh">反覆出現的考點</div>${top.map(x=>`<button class="mtp" data-q="${esc(x.q)}"><span><b class="tpa">§${esc(x.a)}</b> ${esc(x.t)}</span><small>${esc(x.q.split('-')[0])} 年第 ${esc(x.q.split('-')[2])} 題 ›</small></button>`).join('')}</div>`;
-  else if(!HA)h+=`<div class="archtp" style="text-align:center;color:var(--lab2);font-size:14px">輸入解鎖碼後，這裡會出現每條的口訣與反覆出現的考點。<br><button data-unlock class="cta" style="margin:10px auto 0;width:auto;padding:0 20px">輸入解鎖碼</button></div>`;
+  if(!HA)h+=`<div class="archtp" style="text-align:center;color:var(--lab2);font-size:14px">要件、口訣與常考陷阱是加密筆記，在這個瀏覽器輸入一次解鎖碼後就會一直記住。<br><button data-unlock class="cta" style="margin:10px auto 0;width:auto;padding:0 20px">輸入解鎖碼</button></div>`;
   return h+'</div>'}
 VIEWS.node=async({id,path,tab,hl})=>{const lw=await law(id);const n=findNode(lw,path);const ks=nodeKeys(lw,n);const T=tab||(n.c.length?'tree':'arts');
   const max=Math.max(1,...n.c.map(c=>nodeKeys(lw,c).length));
@@ -509,9 +525,9 @@ VIEWS.node=async({id,path,tab,hl})=>{const lw=await law(id);const n=findNode(lw,
 AFTER.node=async({id,path,tab,hl})=>{
   $$('[data-bma]').forEach(b=>b.onclick=()=>bmArt(b));
   if(hl&&!window.__rs){const e=document.getElementById('a-'+hl);if(e){e.style.background='color-mix(in srgb,var(--acc) 10%,transparent)';setTimeout(()=>e.scrollIntoView({block:'center'}),50)}}
-  const ah=$('#archHide');if(ah)ah.onclick=()=>{LS.set('archHide',!LS.get('archHide',false));render()};$$('.al.hid').forEach(x=>x.onclick=e=>{e.stopPropagation();x.classList.remove('hid')});
+  const ah=$('#archHide');if(ah)ah.onclick=()=>{LS.set('archHide',!LS.get('archHide',false));render()};$$('.mcbody.hid').forEach(x=>x.onclick=e=>{e.stopPropagation();x.classList.remove('hid')});
   $$('[data-ap]').forEach(b=>b.onclick=()=>{const p=b.dataset.ap?b.dataset.ap.split('>'):[];go('node',{id,path:p,tab:'arts'})});
-  $$('[data-aa]').forEach(b=>b.onclick=async e=>{if(e.target.closest('.al.hid'))return;const lw=await law(id);const a=b.dataset.aa;go('node',{id,path:artPath(lw,a),tab:'arts',hl:a})});
+  $$('[data-aa]').forEach(b=>b.onclick=async e=>{if(e.target.closest('.mcbody.hid'))return;const lw=await law(id);const a=b.dataset.aa;go('node',{id,path:artPath(lw,a),tab:'arts',hl:a})});
   $$('.arch [data-q]').forEach(b=>b.onclick=e=>{e.stopImmediatePropagation();go('quiz',{title:'反覆考點',keys:[b.dataset.q]})});
   $$('[data-artq]').forEach(b=>b.onclick=async()=>{const a=b.dataset.artq;const lw=await law(id);const zid='art:'+id+':'+a;const z=LS.get('qz:'+zid,null);const AR=LS.get('ar',{});AR[id+'|'+a]=Date.now();LS.set('ar',AR);LS.set('artlast',{id,a,path});go('quiz',{title:sn(lw.name)+' §'+a,keys:z&&z.i<z.list.length?z.list:lw.hits[a],id:zid,fixed:1})});
   $$('.seg button').forEach(b=>b.onclick=()=>{STACK[STACK.length-1][1]={id,path,tab:b.dataset.t};render()});
