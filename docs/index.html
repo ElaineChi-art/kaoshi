@@ -150,6 +150,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .acard{border:1.5px solid var(--lab);border-radius:12px;margin:10px 0;padding:10px 0 0;background:var(--card)}.acard .mfig{border:0;margin:0;padding:6px 12px 12px}
 .ah2{display:flex;align-items:center;justify-content:space-between;padding:0 12px}.ah2 button{color:var(--tl);font-weight:700;font-size:14px}
 .artq{display:block;width:100%;margin:10px 0 2px;border:1.5px solid var(--tl);color:var(--tl);background:var(--tl2);border-radius:10px;padding:10px;font-weight:700;font-size:15px}
+.arch{margin:0 16px 14px;border:1.5px solid var(--lab);border-radius:14px;padding:14px;background:var(--card)}
+.archh{display:flex;align-items:center;margin-bottom:12px}.archh b{font-size:16px}
+.archroot{display:inline-block;border:2px solid var(--tl);background:var(--tl2);border-radius:10px;padding:7px 12px;font-weight:800;font-size:16px}.archroot small{font-weight:500;color:var(--lab2);font-size:12px;margin-left:8px}
+.archtree{border-left:1.5px solid var(--lab);margin:0 0 0 14px;padding:6px 0 0 0}
+.ab{position:relative;margin:0 0 10px 16px}.ab:before{content:'';position:absolute;left:-16px;top:18px;width:14px;border-top:1.5px solid var(--lab)}
+.abt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1.5px solid var(--lab);border-radius:10px;padding:8px 10px;font-weight:800;font-size:15px;background:var(--card)}
+.abt small{margin-left:auto;font-weight:500;color:var(--lab2);font-size:12px;white-space:nowrap}
+.heat2{width:8px;align-self:stretch;border-radius:3px;background:var(--tl);opacity:var(--h);flex:none}
+.ab.cold .abt{color:var(--lab2);border-color:var(--lab3);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--fill) 6px 8px);font-weight:600;font-size:14px}
+.achips{display:flex;flex-direction:column;gap:5px;margin:6px 0 0 14px;padding-left:10px;border-left:1.5px dashed var(--lab3)}
+.achip{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:5px 2px;font-size:14.5px}
+.an2{flex:none;min-width:44px;border:1.5px solid var(--lab);border-radius:6px;padding:1px 5px;font-weight:800;font-size:13px;text-align:center}
+.al{flex:1;font:400 17px/1.3 var(--hand);color:var(--pen)}.al.hid{color:transparent;border-bottom:2px solid var(--tl);min-height:1.2em;cursor:pointer}
+.am{flex:none;font-size:12px;color:var(--tl);font-weight:800}.am:after{content:' 題'}
+.amore{font-size:12px;color:var(--lab2);padding:2px 0 0 2px}
+.archtp{margin-top:6px;border-top:1px solid var(--sep);padding-top:12px}.tpa{color:var(--tl)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{display:flex;width:100%;max-width:680px}
 .tabbar button{flex:1;padding:7px 0 6px;font-size:11px;color:var(--lab2);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -463,6 +479,21 @@ async function artCards(q){let h='';for(const [ln,no] of q.law.slice(0,2)){const
 function findNode(lw,path){let n=lw.tree;for(const t of path){const c=n.c.find(x=>x.t===t);if(!c)break;n=c}return n}
 function treeHTML(lw,n,path,max){return n.c.map(c=>{const p=[...path,c.t];const ks=nodeKeys(lw,c);const w=max?Math.max(ks.length?4:0,ks.length/max*100):0;
   return `<div class="tn"><div class="th">${c.c.length?'<span class="tw">▶</span>':'<span class="tw"></span>'}<button class="tt" data-open="${esc(p.join('>'))}">${esc(c.t)}<small>${c.k} 條・考過 ${ks.length} 題</small></button><span class="heat"><i style="width:${w}%"></i></span>${dots(ks)}</div>${c.c.length?`<div class="tc">${treeHTML(lw,c,p,max)}</div>`:''}</div>`}).join('')}
+/* 架構記憶圖（圖像化思考：樹狀圖＋熱度）：每一塊列出最常考的條文與口訣；下面是反覆出現的考點。全部取自條文筆記與考題統計 */
+function artsIn(n){const o=[];const w=x=>{o.push(...x.a);x.c.forEach(w)};w(n);return o}
+function artPath(lw,a){let path=[];const w=(n,p)=>{if(n.a.includes(a)){path=p;return true}return n.c.some(c=>w(c,[...p,c.t]))};w(lw.tree,[]);return path}
+function chipLabel(lw,HA,a){const x=HA&&HA[a];if(x&&x.mn)return x.mn;if(x&&x.eff)return x.eff.length>16?x.eff.slice(0,15)+'…':x.eff;const t=(lw.arts[a]||'').replace(/\s+/g,'');return t.length>14?t.slice(0,13)+'…':t}
+function archFig(lw,n,path,HA){const hide=LS.get('archHide',false);const blocks=n.c.length?n.c:[n];const tot=Math.max(1,...blocks.map(c=>artsIn(c).reduce((x,a)=>x+(lw.hits[a]||[]).length,0)));
+  let h=`<div class="arch"><div class="archh"><b>架構記憶圖</b><button class="bsw${hide?' on':''}" id="archHide">${hide?'顯示口訣':'背誦：遮住口訣'}</button></div><div class="archroot">${esc(path.length?n.t.replace(/\s+/g,''):sn(lw.name))}<small>${n.k} 條</small></div><div class="archtree">`;
+  for(const c of blocks){const as=artsIn(c);const hit=as.map(a=>[a,(lw.hits[a]||[]).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]);const k=hit.reduce((x,y)=>x+y[1],0);const t=(c===n?'本塊條文':c.t.replace(/\s+/g,''));const cp=c===n?path:[...path,c.t];
+    if(!k){h+=`<div class="ab cold"><button class="abt" data-ap="${esc(cp.join('>'))}">${esc(t)}<small>${c.k} 條・未考</small></button></div>`;continue}
+    const lv=k/tot;h+=`<div class="ab"><button class="abt" data-ap="${esc(cp.join('>'))}"><span class="heat2" style="--h:${Math.max(.12,lv)}"></span>${esc(t)}<small>${c.k} 條・考 ${k} 題</small></button><div class="achips">${hit.slice(0,4).map(([a,m])=>`<button class="achip" data-aa="${esc(a)}"><span class="an2">§${esc(a)}</span><span class="al${hide?' hid':''}">${esc(chipLabel(lw,HA,a))}</span><span class="am">${m}</span></button>`).join('')}${hit.length>4?`<div class="amore">還有 ${hit.length-4} 條考過</div>`:''}</div></div>`}
+  h+='</div>';
+  const tps=[];for(const a of artsIn(n)){const x=HA&&HA[a];if(x&&x.tp)for(const [t,q] of x.tp)tps.push({a,t,q,m:(lw.hits[a]||[]).length})}
+  tps.sort((x,y)=>y.m-x.m);const seen=new Set();const top=tps.filter(x=>{if(seen.has(x.t))return false;seen.add(x.t);return true}).slice(0,10);
+  if(top.length)h+=`<div class="archtp"><div class="mh">反覆出現的考點</div>${top.map(x=>`<button class="mtp" data-q="${esc(x.q)}"><span><b class="tpa">§${esc(x.a)}</b> ${esc(x.t)}</span><small>${esc(x.q.split('-')[0])} 年第 ${esc(x.q.split('-')[2])} 題 ›</small></button>`).join('')}</div>`;
+  else if(!HA)h+=`<div class="archtp" style="text-align:center;color:var(--lab2);font-size:14px">輸入解鎖碼後，這裡會出現每條的口訣與反覆出現的考點。<br><button data-unlock class="cta" style="margin:10px auto 0;width:auto;padding:0 20px">輸入解鎖碼</button></div>`;
+  return h+'</div>'}
 VIEWS.node=async({id,path,tab,hl})=>{const lw=await law(id);const n=findNode(lw,path);const ks=nodeKeys(lw,n);const T=tab||(n.c.length?'tree':'arts');
   const max=Math.max(1,...n.c.map(c=>nodeKeys(lw,c).length));
   const title=path.length?n.t.replace(/\s+/g,''):lw.name;
@@ -470,7 +501,7 @@ VIEWS.node=async({id,path,tab,hl})=>{const lw=await law(id);const n=findNode(lw,
    <div class="stats"><div class="stat"><b>${n.k}</b><small>條文</small></div><div class="stat"><b>${ks.length}</b><small>考過的題目</small></div><div class="stat"><b>${ks.length?Math.round((mastery(ks)||0)*100)+'%':'–'}</b><small>熟練度</small></div></div>
    ${ks.length?`<button class="cta" id="drill">刷這一塊的 ${ks.length} 題</button>`:''}
    <div class="seg">${n.c.length?`<button data-t="tree" class="${T==='tree'?'on':''}">架構</button>`:''}<button data-t="arts" class="${T==='arts'?'on':''}">條文（考過的標橘色）</button></div>`;
-  if(T==='tree')body+=`<div class="card" id="tree">${treeHTML(lw,n,path,max)}</div>`;
+  if(T==='tree'){const HA=hwOn()?await hwa(id):null;body+=archFig(lw,n,path,HA)+`<div class="sec"><h2>完整目錄</h2><small>點章節看全部條文</small></div><div class="card" id="tree">${treeHTML(lw,n,path,max)}</div>`}
   else{const arts=[];const walk=x=>{arts.push(...x.a);x.c.forEach(walk)};walk(n);const HA=hwOn()?await hwa(id):null;
     body+=`<div class="card">${arts.map(a=>{const hk=lw.hits[a]||[];return `<div class="art ${hk.length?'':'cold'}" id="a-${esc(a)}"><div class="ah"><span class="an">第 ${esc(a)} 條</span>${hk.length?`<span class="pill hot">考過 ${hk.length} 次</span>`:''}<button class="bma" aria-label="條文書籤" data-bma="${esc(JSON.stringify({id,path,a,t:sn(lw.name)+' 第 '+a+' 條'}))}">${BMI(bmHas(artBmKey(id,path,a)))}</button></div><div class="ax${HA&&HA[a]?' hasHw':''}">${hwArt(lw.arts[a],HA&&HA[a])}</div>${hwMargin(HA&&HA[a])}${hk.length?(()=>{const z=qzInfo('art:'+id+':'+a);return `<button class="artq" data-artq="${esc(a)}">${z&&z.i<z.n?`繼續刷這條：第 ${z.i+1}／${z.n} 題`:z?`這條 ${hk.length} 題已刷完・再刷`:`刷這條考過的 ${hk.length} 題`}</button>`})():''}</div>`}).join('')||'<div class="empty">這一塊沒有條文</div>'}</div>`}
   body+=`<div class="src">條文來源：<a href="${esc(lw.url)}" target="_blank" rel="noopener">全國法規資料庫・${esc(lw.name)}</a></div>`;
@@ -478,6 +509,10 @@ VIEWS.node=async({id,path,tab,hl})=>{const lw=await law(id);const n=findNode(lw,
 AFTER.node=async({id,path,tab,hl})=>{
   $$('[data-bma]').forEach(b=>b.onclick=()=>bmArt(b));
   if(hl&&!window.__rs){const e=document.getElementById('a-'+hl);if(e){e.style.background='color-mix(in srgb,var(--acc) 10%,transparent)';setTimeout(()=>e.scrollIntoView({block:'center'}),50)}}
+  const ah=$('#archHide');if(ah)ah.onclick=()=>{LS.set('archHide',!LS.get('archHide',false));render()};$$('.al.hid').forEach(x=>x.onclick=e=>{e.stopPropagation();x.classList.remove('hid')});
+  $$('[data-ap]').forEach(b=>b.onclick=()=>{const p=b.dataset.ap?b.dataset.ap.split('>'):[];go('node',{id,path:p,tab:'arts'})});
+  $$('[data-aa]').forEach(b=>b.onclick=async e=>{if(e.target.closest('.al.hid'))return;const lw=await law(id);const a=b.dataset.aa;go('node',{id,path:artPath(lw,a),tab:'arts',hl:a})});
+  $$('.arch [data-q]').forEach(b=>b.onclick=e=>{e.stopImmediatePropagation();go('quiz',{title:'反覆考點',keys:[b.dataset.q]})});
   $$('[data-artq]').forEach(b=>b.onclick=async()=>{const a=b.dataset.artq;const lw=await law(id);const zid='art:'+id+':'+a;const z=LS.get('qz:'+zid,null);const AR=LS.get('ar',{});AR[id+'|'+a]=Date.now();LS.set('ar',AR);LS.set('artlast',{id,a,path});go('quiz',{title:sn(lw.name)+' §'+a,keys:z&&z.i<z.list.length?z.list:lw.hits[a],id:zid,fixed:1})});
   $$('.seg button').forEach(b=>b.onclick=()=>{STACK[STACK.length-1][1]={id,path,tab:b.dataset.t};render()});
   $$('.th').forEach(h=>{const tw=$('.tw',h);if(tw&&tw.textContent)tw.onclick=e=>{h.parentNode.classList.toggle('open')}});
